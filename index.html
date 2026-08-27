@@ -1,0 +1,2303 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GestorPro - Producción Cloudflare</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    
+    <!-- Babel para compilar JSX en el navegador -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Lucide Icons (Vanilla - Evita errores de React) -->
+    <script src="https://unpkg.com/lucide@0.344.0/dist/umd/lucide.min.js"></script>
+
+    <!-- XLSX para exportar/importar Excel -->
+    <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
+
+    <style>
+        /* Estilos personalizados para las barras de desplazamiento (Scrollbars) */
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 20px; }
+        body { margin: 0; padding: 0; background-color: #f8fafc; }
+
+
+        /* ========================= MODO TV RESPONSIVE ========================= */
+        .tv-mode {
+            --tv-gap: clamp(6px, 0.75vw, 16px);
+            --tv-pad: clamp(6px, 0.8vw, 16px);
+            --tv-radius: clamp(10px, 1.1vw, 24px);
+            --tv-title: clamp(16px, 1.55vw, 30px);
+            --tv-machine: clamp(15px, 1.35vw, 27px);
+            --tv-body: clamp(10px, 0.78vw, 16px);
+            --tv-small: clamp(9px, 0.66vw, 13px);
+            --tv-qty: clamp(14px, 1.35vw, 28px);
+            width: 100vw;
+            height: 100dvh;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        .tv-mode, .tv-mode * { box-sizing: border-box; }
+        .tv-mode .tv-header {
+            padding: clamp(6px, 0.8vh, 14px) clamp(10px, 1.6vw, 30px);
+            gap: var(--tv-gap);
+            min-height: 0;
+        }
+        .tv-mode .tv-header-title { font-size: var(--tv-title); line-height: 1.05; }
+        .tv-mode .tv-header-meta { font-size: var(--tv-small); line-height: 1.15; }
+        .tv-mode .tv-header-date { font-size: clamp(11px, 0.95vw, 18px); line-height: 1.15; }
+        .tv-mode .tv-main { padding: var(--tv-pad); gap: var(--tv-gap); min-height: 0; }
+        .tv-mode .tv-grid {
+            display: grid;
+            grid-template-columns: minmax(clamp(112px, 13vw, 220px), 0.82fr) repeat(4, minmax(0, 1fr));
+            gap: var(--tv-gap);
+            min-width: 0;
+        }
+        .tv-mode .tv-machine-head {
+            min-width: 0;
+            padding: clamp(5px, 0.7vh, 12px) clamp(4px, 0.55vw, 10px);
+            border-radius: var(--tv-radius);
+        }
+        .tv-mode .tv-machine-name {
+            font-size: var(--tv-machine);
+            line-height: 1;
+            max-width: 100%;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+        .tv-mode .tv-machine-count {
+            margin-top: clamp(2px, 0.35vh, 6px);
+            padding: clamp(2px, 0.25vh, 4px) clamp(5px, 0.55vw, 10px);
+            font-size: var(--tv-small);
+            line-height: 1.05;
+            white-space: normal;
+            text-align: center;
+        }
+        .tv-mode .tv-shift {
+            padding: clamp(6px, 0.8vw, 14px);
+            border-radius: var(--tv-radius);
+            min-width: 0;
+            min-height: 0;
+        }
+        .tv-mode .tv-shift-icon { font-size: clamp(30px, 4vw, 70px); line-height: 1; margin-bottom: clamp(4px, 0.8vh, 12px); }
+        .tv-mode .tv-shift-name { font-size: clamp(14px, 1.55vw, 30px); line-height: 1.05; overflow-wrap: anywhere; }
+        .tv-mode .tv-shift-status {
+            font-size: clamp(10px, 0.9vw, 17px);
+            line-height: 1.15;
+            margin-top: clamp(4px, 0.7vh, 10px);
+            padding: clamp(4px, 0.6vh, 8px) clamp(6px, 0.75vw, 12px);
+        }
+        .tv-mode .tv-shift-time { font-size: clamp(9px, 0.78vw, 15px); }
+        .tv-mode .tv-machine-column {
+            min-width: 0;
+            min-height: 0;
+            padding: clamp(5px, 0.65vw, 11px);
+            gap: clamp(4px, 0.55vh, 9px);
+            overflow: hidden;
+            display: grid;
+            align-content: stretch;
+            border-radius: var(--tv-radius);
+        }
+        .tv-mode .tv-task-card {
+            min-width: 0;
+            min-height: 0;
+            height: 100%;
+            padding: clamp(5px, 0.65vw, 11px);
+            border-left-width: clamp(5px, 0.55vw, 10px);
+            border-radius: clamp(8px, 0.85vw, 18px);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .tv-mode .tv-task-top { margin-bottom: clamp(2px, 0.35vh, 6px); min-height: 0; }
+        .tv-mode .tv-task-title {
+            font-size: clamp(10px, 0.95vw, 18px);
+            line-height: 1.08;
+            margin-bottom: clamp(3px, 0.45vh, 7px);
+            overflow-wrap: anywhere;
+            word-break: break-word;
+            hyphens: auto;
+        }
+        .tv-mode .tv-task-dates {
+            font-size: var(--tv-body);
+            line-height: 1.08;
+            gap: clamp(2px, 0.25vh, 4px);
+        }
+        .tv-mode .tv-task-line { min-width: 0; gap: clamp(3px, 0.4vw, 7px); align-items: flex-start; }
+        .tv-mode .tv-task-line span { white-space: normal; overflow-wrap: anywhere; word-break: break-word; min-width: 0; }
+        .tv-mode .tv-task-bottom {
+            margin-top: clamp(2px, 0.4vh, 6px);
+            padding-top: clamp(3px, 0.45vh, 7px);
+            gap: clamp(3px, 0.45vw, 8px);
+            grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+            min-width: 0;
+        }
+        .tv-mode .tv-quantity { font-size: var(--tv-qty); line-height: 1; overflow-wrap: anywhere; }
+        .tv-mode .tv-unit { font-size: var(--tv-small); margin-left: 0.2em; }
+        .tv-mode .tv-order {
+            max-width: 100%;
+            padding: clamp(2px, 0.35vh, 5px) clamp(4px, 0.5vw, 8px);
+            font-size: clamp(9px, 0.78vw, 15px);
+            line-height: 1.05;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+            text-align: right;
+        }
+        .tv-mode .tv-empty { font-size: clamp(11px, 1vw, 19px); line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
+
+        /* Pantallas con poca altura: 1280x720, 1366x768 y similares */
+        @media (max-height: 800px) {
+            .tv-mode {
+                --tv-gap: clamp(4px, 0.5vw, 9px);
+                --tv-pad: clamp(4px, 0.55vw, 9px);
+                --tv-body: clamp(9px, 0.70vw, 13px);
+                --tv-small: clamp(8px, 0.58vw, 11px);
+                --tv-qty: clamp(12px, 1.05vw, 20px);
+            }
+            .tv-mode .tv-header { padding-top: 5px; padding-bottom: 5px; }
+            .tv-mode .tv-shift-icon { font-size: clamp(26px, 3.2vw, 48px); margin-bottom: 4px; }
+            .tv-mode .tv-shift-status { margin-top: 4px; padding-top: 3px; padding-bottom: 3px; }
+            .tv-mode .tv-task-card { padding-top: 4px; padding-bottom: 4px; }
+            .tv-mode .tv-task-title { font-size: clamp(9px, 0.82vw, 15px); margin-bottom: 3px; }
+        }
+        @media (max-width: 1200px) {
+            .tv-mode .tv-grid { grid-template-columns: minmax(105px, 12.5vw) repeat(4, minmax(0, 1fr)); }
+            .tv-mode .tv-machine-name { font-size: clamp(13px, 1.45vw, 20px); }
+            .tv-mode .tv-header-meta { display: none; }
+            .tv-mode .tv-task-bottom { grid-template-columns: 1fr; }
+            .tv-mode .tv-task-bottom > div { justify-content: flex-start !important; }
+            .tv-mode .tv-order { text-align: left; }
+        }
+        @media (max-width: 1050px) {
+            .tv-mode .tv-grid { grid-template-columns: minmax(96px, 12vw) repeat(4, minmax(0, 1fr)); }
+            .tv-mode .tv-header-title { font-size: clamp(14px, 1.9vw, 20px); }
+            .tv-mode .tv-header-date { font-size: clamp(10px, 1.15vw, 14px); }
+            .tv-mode .tv-machine-count { font-size: clamp(8px, 0.8vw, 10px); }
+        }
+        @media (max-height: 680px) {
+            .tv-mode .tv-header-date { display: none; }
+            .tv-mode .tv-shift-icon { font-size: 24px; }
+            .tv-mode .tv-shift-status { padding: 2px 4px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel" data-type="module">
+        /** @jsxRuntime classic */
+        /** @jsx React.createElement */
+        /** @jsxFrag React.Fragment */
+
+        // Extraer React Hooks y utilidades
+        const { useState, useEffect, useRef } = React;
+        const XLSX = window.XLSX;
+        
+        // --- CUSTOM ICON COMPONENT (Evita errores en entornos web embebidos) ---
+        const Icon = ({ name, size = 24, color = "currentColor", className = "", style = {} }) => {
+            const ref = useRef(null);
+            useEffect(() => {
+                if (ref.current && window.lucide) {
+                    ref.current.innerHTML = "";
+                    const i = document.createElement("i");
+                    i.setAttribute("data-lucide", name);
+                    ref.current.appendChild(i);
+                    window.lucide.createIcons({
+                        root: ref.current,
+                        attrs: {
+                            width: size,
+                            height: size,
+                            stroke: color,
+                            "stroke-width": 2,
+                            "stroke-linecap": "round",
+                            "stroke-linejoin": "round"
+                        }
+                    });
+                }
+            }, [name, size, color, className, style]);
+            return <span ref={ref} className={`inline-flex items-center justify-center ${className}`} style={style} />;
+        };
+
+        const IconWrapper = (name) => (props) => <Icon name={name} {...props} />;
+        
+        const CheckCircle = IconWrapper("check-circle");
+        const Circle = IconWrapper("circle");
+        const Plus = IconWrapper("plus");
+        const Trash2 = IconWrapper("trash-2");
+        const CalendarIcon = IconWrapper("calendar");
+        const Clock = IconWrapper("clock");
+        const Layout = IconWrapper("layout");
+        const List = IconWrapper("list");
+        const Bell = IconWrapper("bell");
+        const Menu = IconWrapper("menu");
+        const X = IconWrapper("x");
+        const Pencil = IconWrapper("pencil");
+        const Factory = IconWrapper("factory");
+        const ChevronLeft = IconWrapper("chevron-left");
+        const ChevronRight = IconWrapper("chevron-right");
+        const Settings = IconWrapper("settings");
+        const Grid = IconWrapper("grid");
+        const Columns = IconWrapper("columns");
+        const Package = IconWrapper("package");
+        const FileText = IconWrapper("file-text");
+        const Tv = IconWrapper("tv");
+        const Share2 = IconWrapper("share-2");
+        const Users = IconWrapper("users");
+        const ClipboardList = IconWrapper("clipboard-list");
+        const BarChart3 = IconWrapper("bar-chart-3");
+        const TrendingDown = IconWrapper("trending-down");
+        const PieChart = IconWrapper("pie-chart");
+        const Trophy = IconWrapper("trophy");
+        const Medal = IconWrapper("medal");
+        const Download = IconWrapper("download");
+        const Upload = IconWrapper("upload");
+        const Activity = IconWrapper("activity");
+        const Wrench = IconWrapper("wrench");
+        const ArrowUpDown = IconWrapper("arrow-up-down");
+        const ArrowDown = IconWrapper("arrow-down");
+        const ArrowUp = IconWrapper("arrow-up");
+
+        // --- Constantes ---
+        const MACHINES = ['Vidal', 'Leopida', 'La nueva', 'Colombo'];
+
+        const DEFAULT_MACHINE_COLORS = {
+            'Vidal': '#f97316',     // Naranja
+            'Leopida': '#3b82f6',   // Azul
+            'La nueva': '#10b981',  // Verde esmeralda
+            'Colombo': '#8b5cf6'    // Violeta
+        };
+
+        const DAYS_OF_WEEK = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+        const MONTHS = [
+            'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 
+            'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+        ];
+
+        const SLAB_TYPES = [
+            "GIMNASIO 100*100*1 CM", "GIMNASIO 100*100*1,5 CM", "GIMNASIO 100*100*2 CM",
+            "GIMNASIO 100*100*2,5 CM", "GIMNASIO 100*100*3 CM", "GIMNASIO 100*100*4 CM",
+            "GIMNASIO 100*100*4 CM BISEL", "GIMNASIO 100*100*4 CM ESQUINERA",
+            "GIMNASIO 100*100*4 CM TACO GRANO FINO",
+            "GIMNASIO 50*50*1,5CM", "GIMNASIO 50*50*2CM",
+            "TACO 100*100*2 CM", "TACO 100*100*4 CM", "TACO 100*100*4 CM BISEL",
+            "TACO 100*100*4CM ESQUINERA", "TACO 100*100*5 CM", "TACO 100*100*5 CM BISEL",
+            "TACO 100*100*5 CM ESQUINERA", "TACO 50*50*4 CM TACO"
+        ];
+        const GRAIN_TYPES = ["FINO", "GORDO"];
+        const COLORS = [
+            "NEGRO", "AZUL", "ROJO", "VERDE", "GRIS", "OCRE", 
+            "EPDM BLANCO", "EPDM AZUL", "EPDM OCRE"
+        ];
+
+        const INITIAL_WORKERS = [
+            "DANI", "KEIBERT", "BRAHIAM", "JONATHAN (NEGRO)", "SEBAS", "DAVID",
+            "ADOLFO (FRIJOLIN)", "LUCAS", "JOSE (HERMANO DAVID)", "ADRIAN", "KALEV",
+            "ALEX", "ANDY"
+        ];
+
+        // --- ALMACENAMIENTO / CLOUDFLARE ---
+        // La base de datos principal es Cloudflare D1 y se accede exclusivamente
+        // mediante Pages Functions en /api/*. localStorage se conserva solo como
+        // cache offline del navegador; no contiene credenciales ni conexion a una
+        // base de datos externa.
+
+        const CACHE_KEYS = {
+            tasks: 'gestorpro_tasks',
+            logs: 'gestorpro_logs',
+            settings: 'gestorpro_settings',
+            workers: 'gestorpro_workers'
+        };
+
+        const Cache = {
+            read: (key, fallback) => {
+                try {
+                    const raw = localStorage.getItem(key);
+                    return raw ? JSON.parse(raw) : fallback;
+                } catch (e) {
+                    return fallback;
+                }
+            },
+            write: (key, value) => {
+                try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* cache no disponible */ }
+            }
+        };
+
+        const request = async (path, { headers, ...options } = {}) => {
+            const response = await fetch(path, {
+                headers: { 'Content-Type': 'application/json', ...(headers || {}) },
+                cache: 'no-store',
+                ...options
+            });
+            if (!response.ok) {
+                let message = `Error ${response.status}`;
+                try {
+                    const body = await response.json();
+                    if (body && body.error) message = body.error;
+                } catch (e) { /* respuesta sin JSON */ }
+                throw new Error(message);
+            }
+            if (response.status === 204) return null;
+            return response.json();
+        };
+
+        const CloudAPI = {
+            loadState: () => request('/api/state'),
+            syncState: (payload) => request('/api/state', { method: 'PUT', body: JSON.stringify(payload) }),
+            saveTask: (task) => request('/api/tasks', { method: 'POST', body: JSON.stringify(task) }),
+            deleteTask: (id) => request(`/api/tasks/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+            saveLogs: (logs) => request('/api/logs', { method: 'POST', body: JSON.stringify(logs) }),
+            deleteLog: (id) => request(`/api/logs/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+            saveWorkers: (workers) => request('/api/workers', { method: 'PUT', body: JSON.stringify(workers) }),
+            saveSettings: (settings) => request('/api/settings', { method: 'PUT', body: JSON.stringify(settings) }),
+            importProduction: (csvText) => request('/api/production/import', {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/csv; charset=utf-8' },
+                body: csvText
+            })
+        };
+
+        // --- UTILIDADES ---
+        const jsonToCSV = (jsonArray) => {
+            if (!jsonArray || !jsonArray.length) return '';
+            const delimiter = ';'; 
+            const allKeys = new Set();
+            jsonArray.forEach(obj => Object.keys(obj).forEach(k => allKeys.add(k)));
+            const headers = Array.from(allKeys);
+            
+            let csv = headers.map(h => `"${h}"`).join(delimiter) + '\n';
+            jsonArray.forEach(obj => {
+                const row = headers.map(header => {
+                    let val = obj[header] === null || obj[header] === undefined ? '' : obj[header].toString();
+                    val = val.replace(/"/g, '""');
+                    return `"${val}"`;
+                });
+                csv += row.join(delimiter) + '\n';
+            });
+            return csv;
+        };
+
+        const hexToRgba = (hex, alpha) => {
+            if (!hex) return `rgba(249, 115, 22, ${alpha})`;
+            let cleanHex = hex.replace('#', '');
+            if (cleanHex.length === 3) cleanHex = cleanHex.split('').map(c => c + c).join('');
+            const r = parseInt(cleanHex.substring(0, 2), 16);
+            const g = parseInt(cleanHex.substring(2, 4), 16);
+            const b = parseInt(cleanHex.substring(4, 6), 16);
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        };
+
+        const getShiftsText = (date, time, endDate, endTime) => {
+            if (!date || !time || !endDate || !endTime) return 'Sin definir';
+            const start = new Date(`${date}T${time}`);
+            const end = new Date(`${endDate}T${endTime}`);
+            if (isNaN(start.getTime()) || isNaN(end.getTime()) || end <= start) return 'Sin definir';
+            
+            const diffHours = (end - start) / (1000 * 60 * 60);
+            if (diffHours >= 24) return 'Día, Tarde, Noche'; 
+            
+            const shifts = new Set();
+            let current = new Date(start);
+            while (current < end) {
+                const h = current.getHours();
+                if (h >= 7 && h < 15) shifts.add('Día');
+                else if (h >= 15 && h < 23) shifts.add('Tarde');
+                else shifts.add('Noche');
+                current.setMinutes(current.getMinutes() + 30);
+            }
+            
+            if (shifts.size === 0) {
+                const h = start.getHours();
+                if (h >= 7 && h < 15) shifts.add('Día');
+                else if (h >= 15 && h < 23) shifts.add('Tarde');
+                else shifts.add('Noche');
+            }
+            
+            const order = { 'Día': 1, 'Tarde': 2, 'Noche': 3 };
+            return Array.from(shifts).sort((a, b) => order[a] - order[b]).join(', ');
+        };
+
+        const getShiftEndTimes = (now) => {
+            const prodDate = new Date(now);
+            if (now.getHours() < 7) prodDate.setDate(prodDate.getDate() - 1);
+            
+            const diaEnd = new Date(prodDate); diaEnd.setHours(15, 0, 0, 0);
+            const tardeEnd = new Date(prodDate); tardeEnd.setHours(23, 0, 0, 0);
+            const nocheEnd = new Date(prodDate); nocheEnd.setDate(nocheEnd.getDate() + 1); nocheEnd.setHours(7, 0, 0, 0);
+            
+            return { 'Día': diaEnd, 'Tarde': tardeEnd, 'Noche': nocheEnd };
+        };
+
+        const getExpectedProduction = (slab) => {
+            const s = (slab || '').toUpperCase();
+            if (s.includes('TACO')) {
+                if (s.includes('BISEL') || s.includes('ESQUINERA')) return 18;
+                if (s.includes('100*100*2')) return 70;
+                if (s.includes('100*100*4')) return 55;
+                if (s.includes('100*100*5')) return 30;
+                if (s.includes('50*50*4')) return 60; 
+                return 50; 
+            }
+            if (s.includes('GIMNASIO')) {
+                if (s.includes('BISEL') || s.includes('ESQUINERA')) return 15;
+                if (s.includes('100*100*1 CM') || s.includes('100*100*1CM')) return 90;
+                if (s.includes('100*100*1,5')) return 80;
+                if (s.includes('100*100*2 CM') || s.includes('100*100*2CM')) return 75;
+                if (s.includes('100*100*2,5')) return 65;
+                if (s.includes('100*100*3')) return 60;
+                if (s.includes('100*100*4')) return 50;
+                if (s.includes('50*50*1,5')) return 80;
+                if (s.includes('50*50*2')) return 75;
+            }
+            return 50; 
+        };
+
+
+        // ==========================================
+        // COMPONENTE PRINCIPAL (APP)
+        // ==========================================
+        function App() {
+            const [tasks, setTasks] = useState([]); 
+            const [machineColors, setMachineColors] = useState(DEFAULT_MACHINE_COLORS);
+            
+            const [activeTab, setActiveTab] = useState('dashboard'); 
+            const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+            const [filter, setFilter] = useState('all');
+
+            const [currentDate, setCurrentDate] = useState(new Date());
+            const [calendarView, setCalendarView] = useState('month'); 
+
+            const [newTaskTitle, setNewTaskTitle] = useState('');
+            const [newTaskCategory, setNewTaskCategory] = useState('General');
+            const [newTaskDate, setNewTaskDate] = useState('');
+            const [newTaskTime, setNewTaskTime] = useState('');
+            const [newTaskEndDate, setNewTaskEndDate] = useState('');
+            const [newTaskEndTime, setNewTaskEndTime] = useState('');
+            const [newTaskQuantity, setNewTaskQuantity] = useState('');
+            const [newTaskOrders, setNewTaskOrders] = useState(''); 
+            const [slabType, setSlabType] = useState('');
+            const [grainType, setGrainType] = useState('');
+            const [color, setColor] = useState('');
+
+            const [newTaskType, setNewTaskType] = useState('task'); 
+            
+            const [machine1, setMachine1] = useState(MACHINES[0]);
+            const [machine2, setMachine2] = useState('');
+            const [machine3, setMachine3] = useState('');
+            const [machine4, setMachine4] = useState('');
+
+            const [isFormOpen, setIsFormOpen] = useState(false);
+            const [editingId, setEditingId] = useState(null);
+            const [viewingTask, setViewingTask] = useState(null);
+
+            const [isTvMode, setIsTvMode] = useState(false);
+            const [viewport, setViewport] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
+            const [realTime, setRealTime] = useState(new Date()); 
+            const [notification, setNotification] = useState(''); 
+            // 'conectando' | 'online' | 'offline' — estado del enlace con la base de datos
+            const [connection, setConnection] = useState('conectando');
+            const [isSyncing, setIsSyncing] = useState(false);
+
+            const [logs, setLogs] = useState([]);
+            const [workersList, setWorkersList] = useState([]); // Estado de trabajadores
+            const [isLogFormOpen, setIsLogFormOpen] = useState(false);
+            const [editingLogId, setEditingLogId] = useState(null); 
+            const [isImporting, setIsImporting] = useState(false); 
+            const [isExporting, setIsExporting] = useState(false);
+            const fileInputRef = useRef(null); 
+            // Ultima foto aplicada: evita repintar la pantalla si nada ha cambiado.
+            const lastSnapshotRef = useRef('');
+
+            const [logViewMode, setLogViewMode] = useState('month'); 
+            const [logMonth, setLogMonth] = useState(new Date().toISOString().substring(0, 7)); 
+            const [logYear, setLogYear] = useState(new Date().getFullYear().toString()); 
+            const availableYears = Array.from({length: 5}, (_, i) => (new Date().getFullYear() - 2 + i).toString());
+
+            const [logFormData, setLogFormData] = useState({
+                date: new Date().toISOString().split('T')[0],
+                shift: 'Día (Mañana)',
+                worker1: '',
+                worker2: '',
+                worker3: '',
+                worker4: ''
+            });
+            
+            const [logFormItems, setLogFormItems] = useState([
+                { slabType: '', grainType: '', color: '', machine: '', totalQuantity: '', badQuantity: '' }
+            ]);
+
+            const notify = (message, ms = 4000) => {
+                setNotification(message);
+                setTimeout(() => setNotification(''), ms);
+            };
+
+            const sortTasks = (list) => [...list].sort((a, b) => b.createdAt - a.createdAt);
+            const sortLogs = (list) => [...list].sort((a, b) => new Date(b.date) - new Date(a.date) || b.createdAt - a.createdAt);
+
+            // Vuelca en los estados de React lo que devuelve la base de datos y
+            // refresca la copia local del navegador.
+            const applyState = (state) => {
+                const snapshot = JSON.stringify(state);
+                if (snapshot === lastSnapshotRef.current) return;
+                lastSnapshotRef.current = snapshot;
+
+                const nextTasks = sortTasks(state.tasks || []);
+                const nextLogs = sortLogs(state.logs || []);
+                const nextWorkers = (state.workers && state.workers.length) ? state.workers : INITIAL_WORKERS;
+                const nextColors = (state.settings && state.settings.machineColors) || DEFAULT_MACHINE_COLORS;
+
+                setTasks(nextTasks);
+                setLogs(nextLogs);
+                setWorkersList(nextWorkers);
+                setMachineColors(nextColors);
+
+                Cache.write(CACHE_KEYS.tasks, nextTasks);
+                Cache.write(CACHE_KEYS.logs, nextLogs);
+                Cache.write(CACHE_KEYS.workers, nextWorkers);
+                Cache.write(CACHE_KEYS.settings, { machineColors: nextColors });
+            };
+
+            // Si un guardado falla no se pierde nada: queda en la copia local y
+            // se avisa para poder reintentar la sincronizacion.
+            const handleWriteError = (error, action) => {
+                console.error(`[gestorpro] fallo al ${action}:`, error);
+                setConnection('offline');
+                notify(`Sin conexion con la base de datos. "${action}" se ha guardado solo en este dispositivo.`, 6000);
+            };
+
+            // Carga inicial: muestra primero la cache local y luego sincroniza con Cloudflare D1.
+            useEffect(() => {
+                const cachedTasks = Cache.read(CACHE_KEYS.tasks, []);
+                const cachedLogs = Cache.read(CACHE_KEYS.logs, []);
+                const cachedWorkers = Cache.read(CACHE_KEYS.workers, INITIAL_WORKERS);
+                const cachedSettings = Cache.read(CACHE_KEYS.settings, { machineColors: DEFAULT_MACHINE_COLORS });
+
+                setTasks(sortTasks(cachedTasks));
+                setLogs(sortLogs(cachedLogs));
+                setWorkersList(cachedWorkers);
+                setMachineColors(cachedSettings.machineColors || DEFAULT_MACHINE_COLORS);
+
+                (async () => {
+                    try {
+                        let state = await CloudAPI.loadState();
+                        const cloudIsEmpty = (state.tasks || []).length === 0 && (state.logs || []).length === 0 && (!state.workers || state.workers.length === 0);
+                        const cacheHasData = cachedTasks.length > 0 || cachedLogs.length > 0;
+
+                        // Si D1 esta recien creado, conserva los datos locales existentes y los sube una sola vez.
+                        if (cloudIsEmpty && cacheHasData) {
+                            state = await CloudAPI.syncState({
+                                tasks: cachedTasks,
+                                logs: cachedLogs,
+                                workers: cachedWorkers,
+                                settings: cachedSettings
+                            });
+                        } else if (!state.workers || state.workers.length === 0) {
+                            state.workers = await CloudAPI.saveWorkers(INITIAL_WORKERS);
+                        }
+
+                        applyState(state);
+                        setConnection('online');
+                    } catch (error) {
+                        console.error('[gestorpro] no se ha podido conectar con Cloudflare D1:', error);
+                        setConnection('offline');
+                    }
+                })();
+            }, []);
+
+            // Reintento manual: sincroniza la cache local completa con Cloudflare D1.
+            const retrySync = async () => {
+                setIsSyncing(true);
+                try {
+                    const state = await CloudAPI.syncState({
+                        tasks: Cache.read(CACHE_KEYS.tasks, []),
+                        logs: Cache.read(CACHE_KEYS.logs, []),
+                        workers: Cache.read(CACHE_KEYS.workers, INITIAL_WORKERS),
+                        settings: Cache.read(CACHE_KEYS.settings, { machineColors: DEFAULT_MACHINE_COLORS })
+                    });
+                    applyState(state);
+                    setConnection('online');
+                    notify('Sincronizado con Cloudflare D1.');
+                } catch (error) {
+                    console.error('[gestorpro] la sincronizacion con Cloudflare ha fallado:', error);
+                    setConnection('offline');
+                    notify('Cloudflare no responde. Los datos permanecen en la cache de este dispositivo.', 6000);
+                } finally {
+                    setIsSyncing(false);
+                }
+            };
+
+            // Refresco periodico: varios puestos y la pantalla de TV comparten la
+            // misma base de datos, asi que se recargan los cambios ajenos.
+            useEffect(() => {
+                if (connection !== 'online') return;
+                const timer = setInterval(async () => {
+                    if (isFormOpen || isLogFormOpen || isImporting) return;
+                    try {
+                        applyState(await CloudAPI.loadState());
+                    } catch (error) {
+                        setConnection('offline');
+                    }
+                }, 30000);
+                return () => clearInterval(timer);
+            }, [connection, isFormOpen, isLogFormOpen, isImporting]);
+
+            useEffect(() => {
+                const timer = setInterval(() => setRealTime(new Date()), 60000);
+                return () => clearInterval(timer);
+            }, []);
+
+            // Medidas reales de la pantalla para que el Modo TV se adapte también a monitores antiguos.
+            useEffect(() => {
+                const updateViewport = () => setViewport({ width: window.innerWidth, height: window.innerHeight });
+                updateViewport();
+                window.addEventListener('resize', updateViewport);
+                window.addEventListener('orientationchange', updateViewport);
+                return () => {
+                    window.removeEventListener('resize', updateViewport);
+                    window.removeEventListener('orientationchange', updateViewport);
+                };
+            }, []);
+
+            // Efectos de TV Mode (Wake Lock)
+            useEffect(() => {
+                let wakeLock = null;
+                
+                const requestWakeLock = async () => {
+                    try {
+                        if ('wakeLock' in navigator) {
+                            wakeLock = await navigator.wakeLock.request('screen');
+                        }
+                    } catch (err) {
+                        // Ignoramos silenciosamente el error de políticas en entornos de iframes
+                    }
+                };
+                
+                const handleVisibilityChange = () => { if (isTvMode && document.visibilityState === 'visible') requestWakeLock(); };
+
+                if (isTvMode) {
+                    requestWakeLock();
+                    document.addEventListener('visibilitychange', handleVisibilityChange);
+                } else {
+                    if (wakeLock !== null) wakeLock.release().then(() => { wakeLock = null; });
+                }
+                return () => {
+                    if (wakeLock !== null) wakeLock.release();
+                    document.removeEventListener('visibilitychange', handleVisibilityChange);
+                };
+            }, [isTvMode]);
+
+            const handleColorChange = async (machine, newColor) => {
+                const updatedColors = { ...machineColors, [machine]: newColor };
+                setMachineColors(updatedColors);
+                Cache.write(CACHE_KEYS.settings, { machineColors: updatedColors });
+                try {
+                    await CloudAPI.saveSettings({ machineColors: updatedColors });
+                } catch (error) {
+                    handleWriteError(error, 'cambiar el color de la maquina');
+                }
+            };
+
+            const handleSaveTask = async (e) => {
+                e.preventDefault();
+                if (newTaskType !== 'manufacturing' && !newTaskTitle.trim()) return;
+                if (newTaskType === 'manufacturing' && !slabType) return;
+
+                const generatedTitle = newTaskType === 'manufacturing' 
+                ? [slabType, grainType, color].filter(Boolean).join(' - ') 
+                : newTaskTitle;
+
+                const selectedMachines = [...new Set([machine1, machine2, machine3, machine4].filter(Boolean))];
+
+                const taskData = {
+                    title: generatedTitle, category: newTaskType === 'manufacturing' ? 'Producción' : newTaskCategory,
+                    date: newTaskDate, time: newTaskTime, type: newTaskType, updatedAt: Date.now(),
+                    machines: newTaskType === 'manufacturing' ? selectedMachines : null,
+                    endDate: newTaskType === 'manufacturing' ? newTaskEndDate : null,
+                    endTime: newTaskType === 'manufacturing' ? newTaskEndTime : null,
+                    quantity: newTaskType === 'manufacturing' ? newTaskQuantity : null,
+                    orders: newTaskType === 'manufacturing' ? newTaskOrders : null, 
+                    slabType: newTaskType === 'manufacturing' ? slabType : null,
+                    grainType: newTaskType === 'manufacturing' ? grainType : null,
+                    color: newTaskType === 'manufacturing' ? color : null,
+                };
+
+                const existing = editingId ? tasks.find(t => t.id === editingId) : null;
+                const savedTask = existing
+                    ? { ...existing, ...taskData }
+                    : { id: Date.now().toString(), ...taskData, completed: false, createdAt: Date.now() };
+
+                const updatedTasks = sortTasks([
+                    ...tasks.filter(t => t.id !== savedTask.id),
+                    savedTask
+                ]);
+                setTasks(updatedTasks);
+                Cache.write(CACHE_KEYS.tasks, updatedTasks);
+                closeForm();
+
+                try {
+                    await CloudAPI.saveTask(savedTask);
+                } catch (error) {
+                    handleWriteError(error, editingId ? 'editar la tarea' : 'crear la tarea');
+                }
+            };
+
+            const toggleTask = async (task) => {
+                const updated = { ...task, completed: !task.completed };
+                const updatedTasks = tasks.map(t => (t.id === task.id ? updated : t));
+                setTasks(updatedTasks);
+                Cache.write(CACHE_KEYS.tasks, updatedTasks);
+
+                try {
+                    await CloudAPI.saveTask(updated);
+                } catch (error) {
+                    handleWriteError(error, 'marcar la tarea');
+                }
+            };
+
+            const deleteTask = async (id) => {
+                const updatedTasks = tasks.filter(t => t.id !== id);
+                setTasks(updatedTasks);
+                Cache.write(CACHE_KEYS.tasks, updatedTasks);
+                if (viewingTask?.id === id) setViewingTask(null);
+
+                try {
+                    await CloudAPI.deleteTask(id);
+                } catch (error) {
+                    handleWriteError(error, 'borrar la tarea');
+                }
+            };
+
+            const openEditForm = (task) => {
+                setNewTaskTitle(task.title); setNewTaskCategory(task.category || 'General');
+                setNewTaskDate(task.date); setNewTaskTime(task.time); setNewTaskType(task.type || 'task');
+                
+                const taskMachines = task.machines || (task.machine ? [task.machine] : []);
+                setMachine1(taskMachines[0] || MACHINES[0]); setMachine2(taskMachines[1] || '');
+                setMachine3(taskMachines[2] || ''); setMachine4(taskMachines[3] || '');
+
+                setNewTaskEndDate(task.endDate || ''); setNewTaskEndTime(task.endTime || '');
+                setNewTaskQuantity(task.quantity || ''); setNewTaskOrders(task.orders || '');
+                setSlabType(task.slabType || ''); setGrainType(task.grainType || ''); setColor(task.color || '');
+
+                setEditingId(task.id); setIsFormOpen(true);
+            };
+
+            const closeForm = () => {
+                setNewTaskTitle(''); setNewTaskDate(''); setNewTaskTime('');
+                setNewTaskEndDate(''); setNewTaskEndTime(''); setNewTaskQuantity('');
+                setNewTaskOrders(''); setSlabType(''); setGrainType(''); setColor('');
+                setNewTaskCategory('General'); setNewTaskType('task');
+                setMachine1(MACHINES[0]); setMachine2(''); setMachine3(''); setMachine4('');
+                setEditingId(null); setIsFormOpen(false);
+            };
+
+            const handleSaveLog = async (e) => {
+                e.preventDefault();
+                if (!logFormData.worker1) return;
+
+                // Extraer trabajadores y actualizar lista base de autocompletado
+                const newWorkers = [logFormData.worker1, logFormData.worker2, logFormData.worker3, logFormData.worker4].filter(w => w && w.trim() !== '');
+                let updatedWorkersList = [...workersList];
+                let addedNew = false;
+                
+                newWorkers.forEach(w => {
+                    const upperW = w.trim().toUpperCase();
+                    if (!updatedWorkersList.some(existing => existing.toUpperCase() === upperW)) {
+                        updatedWorkersList.push(upperW);
+                        addedNew = true;
+                    }
+                });
+
+                // Si hay alguien nuevo que no estaba en la base de datos, lo guardamos para siempre
+                if (addedNew) {
+                    setWorkersList(updatedWorkersList);
+                    Cache.write(CACHE_KEYS.workers, updatedWorkersList);
+                    try {
+                        await CloudAPI.saveWorkers(updatedWorkersList);
+                    } catch (error) {
+                        handleWriteError(error, 'guardar la lista de trabajadores');
+                    }
+                }
+
+                const buildLog = (item, base) => {
+                    const totalQ = Number(item.totalQuantity) || 0;
+                    const badQ = Number(item.badQuantity) || 0;
+                    const goodQ = Math.max(0, totalQ - badQ);
+                    const { totalQuantity, ...itemToSave } = item;
+                    return { ...base, ...logFormData, ...itemToSave, goodQuantity: goodQ, badQuantity: badQ, updatedAt: Date.now() };
+                };
+
+                const savedLogs = [];
+
+                if (editingLogId) {
+                    const item = logFormItems[0];
+                    if (!item.slabType) return;
+                    const existing = logs.find(l => l.id === editingLogId) || { id: editingLogId, createdAt: Date.now() };
+                    savedLogs.push(buildLog(item, existing));
+                } else {
+                    const validItems = logFormItems.filter(item => item.slabType);
+                    if (validItems.length === 0) return;
+
+                    for (const item of validItems) {
+                        const logId = Date.now().toString() + Math.random().toString(36).substring(2, 9);
+                        savedLogs.push(buildLog(item, { id: logId, createdAt: Date.now() }));
+                    }
+                }
+
+                const savedIds = new Set(savedLogs.map(l => l.id));
+                const updatedLogs = sortLogs([...logs.filter(l => !savedIds.has(l.id)), ...savedLogs]);
+                setLogs(updatedLogs);
+                Cache.write(CACHE_KEYS.logs, updatedLogs);
+                closeLogForm();
+
+                try {
+                    await CloudAPI.saveLogs(savedLogs);
+                } catch (error) {
+                    handleWriteError(error, 'guardar el registro de produccion');
+                }
+            };
+
+            const handleLogItemChange = (index, field, value) => {
+                const newItems = [...logFormItems];
+                newItems[index][field] = value;
+                if (field === 'slabType') {
+                if (value.toUpperCase().includes('TACO') && !value.toUpperCase().includes('FINO')) {
+                    newItems[index].grainType = 'GORDO'; newItems[index].color = 'NEGRO';
+                } else if (value) {
+                    newItems[index].grainType = 'FINO'; newItems[index].color = 'NEGRO';
+                }
+                }
+                setLogFormItems(newItems);
+            };
+
+            const addLogFormItem = () => setLogFormItems([...logFormItems, { slabType: '', grainType: '', color: '', machine: '', totalQuantity: '', badQuantity: '' }]);
+            const removeLogFormItem = (index) => setLogFormItems(logFormItems.filter((_, i) => i !== index));
+
+            const openEditLogForm = (log) => {
+                setLogFormData({
+                date: log.date || new Date().toISOString().split('T')[0], shift: log.shift || 'Día (Mañana)',
+                worker1: log.worker1 || '', worker2: log.worker2 || '', worker3: log.worker3 || '', worker4: log.worker4 || ''
+                });
+
+                const goodQ = Number(log.goodQuantity) || 0;
+                const badQ = Number(log.badQuantity) || 0;
+                const totalQ = goodQ + badQ;
+
+                setLogFormItems([{
+                slabType: log.slabType || '', grainType: log.grainType || '', color: log.color || '', machine: log.machine || '',
+                totalQuantity: totalQ > 0 ? totalQ.toString() : '', badQuantity: log.badQuantity || ''
+                }]);
+                setEditingLogId(log.id); setIsLogFormOpen(true);
+            };
+
+            const deleteLog = async (id) => {
+                const updatedLogs = logs.filter(l => l.id !== id);
+                setLogs(updatedLogs);
+                Cache.write(CACHE_KEYS.logs, updatedLogs);
+
+                try {
+                    await CloudAPI.deleteLog(id);
+                } catch (error) {
+                    handleWriteError(error, 'borrar el registro de produccion');
+                }
+            };
+
+            const closeLogForm = () => {
+                setLogFormData({
+                date: new Date().toISOString().split('T')[0], shift: 'Día (Mañana)',
+                worker1: '', worker2: '', worker3: '', worker4: ''
+                });
+                setLogFormItems([{ slabType: '', grainType: '', color: '', machine: '', totalQuantity: '', badQuantity: '' }]);
+                setEditingLogId(null); setIsLogFormOpen(false);
+            };
+
+            const downloadBlob = (blob, filename) => {
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = filename;
+                link.click();
+                URL.revokeObjectURL(url);
+            };
+
+            // La exportacion se genera en el servidor a partir de la base de datos,
+            // de modo que el fichero contiene TODA la produccion registrada y no
+            // solo lo que tenga cargado este navegador.
+            const handleExportData = async () => {
+                const filename = `registro_produccion_${new Date().toISOString().split('T')[0]}.csv`;
+                setIsExporting(true);
+                try {
+                    const response = await fetch('/api/production/export');
+                    if (!response.ok) throw new Error(`Error ${response.status}`);
+                    const blob = await response.blob();
+                    if (blob.size <= 3) throw new Error('Cloudflare D1 no ha devuelto registros');
+                    downloadBlob(blob, filename);
+                    notify('Producción exportada a Excel (CSV) desde Cloudflare D1.');
+                } catch (error) {
+                    console.error('[gestorpro] exportacion desde Cloudflare D1 fallida:', error);
+                    // Reserva: se exporta lo que haya cargado en pantalla.
+                    if (logs.length === 0) {
+                        notify('No hay datos registrados para exportar.');
+                    } else {
+                        downloadBlob(new Blob(["\uFEFF" + jsonToCSV(logs)], { type: 'text/csv;charset=utf-8;' }), filename);
+                        notify(`Sin conexión con la base de datos: se han exportado los ${logs.length} registros de este dispositivo.`, 6000);
+                    }
+                } finally {
+                    setIsExporting(false);
+                }
+            };
+
+            // La importacion sube el CSV al servidor, que lo valida y lo vuelca en
+            // la base de datos: los registros ya existentes se actualizan y el
+            // resto se anaden, sin duplicados.
+            const handleImportData = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                setIsImporting(true);
+                try {
+                    const csvText = await file.text();
+                    const result = await CloudAPI.importProduction(csvText);
+                    applyState(await CloudAPI.loadState());
+                    setConnection('online');
+
+                    const omitidas = result.skipped > 0 ? ` (${result.skipped} filas omitidas por estar incompletas)` : '';
+                    notify(`¡Se han importado ${result.imported} registros a Cloudflare D1!${omitidas}`, 6000);
+                } catch (error) {
+                    console.error('[gestorpro] error importando datos:', error);
+                    notify(`No se ha podido importar: ${error.message}`, 6000);
+                } finally {
+                    setIsImporting(false);
+                    if (fileInputRef.current) fileInputRef.current.value = '';
+                }
+            };
+
+            const handleDownloadTemplate = () => {
+                const template = [
+                { "date": new Date().toISOString().split('T')[0], "shift": "Día (Mañana)", "worker1": workersList[0] || "DANI", "worker2": workersList[1] || "", "worker3": "", "worker4": "", "machine": MACHINES[0], "slabType": SLAB_TYPES[0], "grainType": "FINO", "color": "NEGRO", "goodQuantity": 300, "badQuantity": 5 },
+                { "date": new Date().toISOString().split('T')[0], "shift": "Tarde", "worker1": workersList[2] || "BRAHIAM", "worker2": "", "worker3": "", "worker4": "", "machine": "", "slabType": "TACO 100*100*4 CM", "grainType": "GORDO", "color": "ROJO", "goodQuantity": 450, "badQuantity": 12 }
+                ];
+                const csvContent = "\uFEFF" + jsonToCSV(template);
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a'); link.href = url;
+                link.download = `plantilla_importacion.csv`; link.click();
+                URL.revokeObjectURL(url);
+                notify('Plantilla de Excel (CSV) descargada.');
+            };
+
+            const isTaskExpired = (task) => {
+                if (task.type !== 'manufacturing' || !task.endDate) return false; 
+                const [year, month, day] = task.endDate.split('-').map(Number);
+                let hours = 23, minutes = 59;
+                if (task.endTime) { [hours, minutes] = task.endTime.split(':').map(Number); }
+                const endDateTime = new Date(year, month - 1, day, hours, minutes);
+                return realTime > endDateTime;
+            };
+
+            const isTaskCurrentlyActive = (task) => {
+                if (task.type !== 'manufacturing') return false;
+                if (!task.date) return !isTaskExpired(task); 
+                const [sy, sm, sd] = task.date.split('-').map(Number);
+                let sh = 0, smin = 0;
+                if (task.time) [sh, smin] = task.time.split(':').map(Number);
+                const startDateTime = new Date(sy, sm - 1, sd, sh, smin);
+                if (!task.endDate) return realTime >= startDateTime;
+                const [ey, em, ed] = task.endDate.split('-').map(Number);
+                let eh = 23, emin = 59;
+                if (task.endTime) [eh, emin] = task.endTime.split(':').map(Number);
+                const endDateTime = new Date(ey, em - 1, ed, eh, emin);
+                return realTime >= startDateTime && realTime <= endDateTime;
+            };
+
+            const filteredTasks = tasks.filter(task => {
+                if (activeTab === 'manufacturing_list') return task.type === 'manufacturing';
+                if (activeTab === 'reminders') return task.type === 'reminder';
+                if (activeTab === 'tasks') return task.type === 'task';
+                if (activeTab === 'dashboard' && task.type === 'manufacturing' && isTaskExpired(task)) return false;
+                if (filter === 'active') return !task.completed;
+                if (filter === 'completed') return task.completed;
+                return true;
+            });
+
+            const stats = {
+                total: tasks.length,
+                completed: tasks.filter(t => t.completed).length,
+                pending: tasks.filter(t => !t.completed).length,
+                manufacturing: tasks.filter(t => t.type === 'manufacturing' && !t.completed && !isTaskExpired(t)).length
+            };
+
+            const getDaysInMonth = (date) => {
+                const year = date.getFullYear(); const month = date.getMonth();
+                const daysInMonth = new Date(year, month + 1, 0).getDate();
+                const firstDayOfMonth = new Date(year, month, 1).getDay(); 
+                const days = [];
+                for (let i = 0; i < firstDayOfMonth; i++) days.push(null);
+                for (let i = 1; i <= daysInMonth; i++) days.push(new Date(year, month, i));
+                return days;
+            };
+
+            const getDaysInWeek = (date) => {
+                const startOfWeek = new Date(date);
+                const day = startOfWeek.getDay();
+                const diff = startOfWeek.getDate() - day + (day === 0 ? -6 : 1); 
+                startOfWeek.setDate(diff); 
+                const days = [];
+                for (let i = 0; i < 7; i++) {
+                const d = new Date(startOfWeek); d.setDate(startOfWeek.getDate() + i); days.push(d);
+                }
+                return days;
+            };
+
+            const changeDate = (offset) => {
+                const newDate = new Date(currentDate);
+                if (calendarView === 'month') newDate.setMonth(newDate.getMonth() + offset);
+                else newDate.setDate(newDate.getDate() + (offset * 7));
+                setCurrentDate(newDate);
+            };
+
+            const shareViaWhatsApp = () => {
+                let text = `🏭 *ESTADO DE PRODUCCIÓN* 🏭\n📅 ${new Date().toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}\n\n`;
+                MACHINES.forEach(machine => {
+                const machineTasks = tasks.filter(t => t.type === 'manufacturing' && !t.completed && !isTaskExpired(t) && (t.machines ? t.machines.includes(machine) : t.machine === machine)).sort((a, b) => a.createdAt - b.createdAt); 
+                text += `⚙️ *${machine.toUpperCase()}*\n`;
+                if (machineTasks.length === 0) text += `   _Disponible / Sin órdenes_\n\n`;
+                else {
+                    machineTasks.forEach(t => {
+                    text += `🔸 *${t.title}*\n`;
+                    if (t.date) text += `   ⏱️ Inicio: ${t.date} ${t.time || ''}\n`;
+                    if (t.endDate) text += `   🛑 Fin: ${t.endDate} ${t.endTime || ''}\n`;
+                    const turnos = getShiftsText(t.date, t.time, t.endDate, t.endTime);
+                    if (turnos !== 'Sin definir') text += `   👥 Turnos: ${turnos}\n`;
+                    if (t.quantity) text += `   📦 Cantidad: ${t.quantity} uds\n`;
+                    if (t.orders) text += `   📄 Pedidos: ${t.orders}\n`;
+                    text += '\n';
+                    });
+                }
+                });
+                window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+            };
+
+            const checkDateInRange = (checkDate, task) => {
+                if (!task.date) return false;
+                const current = new Date(checkDate); current.setHours(0, 0, 0, 0);
+                const [y1, m1, d1] = task.date.split('-').map(Number);
+                const start = new Date(y1, m1 - 1, d1); start.setHours(0, 0, 0, 0);
+                if (task.type === 'manufacturing' && task.endDate) {
+                const [y2, m2, d2] = task.endDate.split('-').map(Number);
+                const end = new Date(y2, m2 - 1, d2); end.setHours(0, 0, 0, 0);
+                return current >= start && current <= end;
+                }
+                return current.getTime() === start.getTime();
+            };
+
+            const isSameDay = (d1, d2String) => {
+                if (!d1 || !d2String) return false;
+                const d2 = new Date(d2String);
+                return d1.getDate() === d2.getDate() && d1.getMonth() === d2.getMonth() && d1.getFullYear() === d2.getFullYear();
+            };
+
+
+            // Aviso visible del estado del enlace con la base de datos.
+            const ConnectionBadge = ({ dark = false }) => {
+                if (connection === 'online') {
+                    return (
+                        <span className={`hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider ${dark ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`} title="Los datos se guardan en Cloudflare D1">
+                            <span className="w-2 h-2 rounded-full bg-emerald-500" /> Cloudflare D1
+                        </span>
+                    );
+                }
+                if (connection === 'conectando') {
+                    return (
+                        <span className={`hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider ${dark ? 'bg-slate-700/40 text-slate-300' : 'bg-slate-100 text-slate-500'}`}>
+                            <span className="w-2 h-2 rounded-full bg-slate-400 animate-pulse" /> Conectando…
+                        </span>
+                    );
+                }
+                return (
+                    <button onClick={retrySync} disabled={isSyncing} className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors ${dark ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30 hover:bg-amber-500/20' : 'bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100'}`} title="Sin conexión con la base de datos. Los cambios se guardan en este dispositivo. Pulsa para reintentar.">
+                        <span className="w-2 h-2 rounded-full bg-amber-500" /> {isSyncing ? 'Sincronizando…' : 'Sin conexión'}
+                    </button>
+                );
+            };
+
+            // ========================= MODO TV =========================
+            if (isTvMode) {
+                // Extracción de tareas activas
+                const activeManufacturingTasks = tasks.filter(t => t.type === 'manufacturing' && !t.completed && isTaskCurrentlyActive(t));
+                
+                const SHIFTS = [
+                    { id: 'Día', icon: '☀️', name: 'TURNO DÍA', time: '07:00 - 15:00', bg: 'bg-amber-500/10', border: 'border-amber-500/30', text: 'text-amber-400', sub: 'text-amber-500/70' },
+                    { id: 'Tarde', icon: '🌇', name: 'TURNO TARDE', time: '15:00 - 23:00', bg: 'bg-orange-500/10', border: 'border-orange-500/30', text: 'text-orange-400', sub: 'text-orange-500/70' },
+                    { id: 'Noche', icon: '🌙', name: 'TURNO NOCHE', time: '23:00 - 07:00', bg: 'bg-indigo-500/10', border: 'border-indigo-500/30', text: 'text-indigo-400', sub: 'text-indigo-500/70' }
+                ];
+                
+                // Determinar el turno actual
+                const currentShiftId = (() => {
+                    const h = realTime.getHours();
+                    if (h >= 7 && h < 15) return 'Día';
+                    if (h >= 15 && h < 23) return 'Tarde';
+                    return 'Noche';
+                })();
+                const currentShift = SHIFTS.find(s => s.id === currentShiftId) || SHIFTS[0];
+
+                const tvTasksByMachine = Object.fromEntries(MACHINES.map(machine => {
+                    const list = tasks
+                        .filter(t => t.type === 'manufacturing' && !t.completed && isTaskCurrentlyActive(t) && (t.machines ? t.machines.includes(machine) : t.machine === machine))
+                        .sort((a, b) => a.createdAt - b.createdAt)
+                        .filter(t => {
+                            const calculatedShifts = getShiftsText(t.date, t.time, t.endDate, t.endTime);
+                            if (calculatedShifts === 'Sin definir' && currentShift.id === 'Día') return true;
+                            return calculatedShifts.includes(currentShift.id);
+                        });
+                    return [machine, list];
+                }));
+                const tvMaxTasks = Math.max(1, ...MACHINES.map(machine => tvTasksByMachine[machine].length));
+                const tvShort = viewport.height <= 800;
+                const tvVeryShort = viewport.height <= 680;
+                const tvColumnGap = tvMaxTasks >= 4 ? (tvVeryShort ? 2 : 4) : (tvShort ? 5 : 8);
+
+                return (
+                <div className="tv-mode fixed inset-0 z-[100] bg-slate-900 text-white flex flex-col font-sans">
+                    
+                    {/* CABECERA TV */}
+                    <div className="tv-header bg-slate-950 flex items-center justify-between shadow-md shrink-0 border-b border-slate-800">
+                        <div className="flex items-center gap-4">
+                            <Factory size={36} className="text-orange-500" />
+                            <h1 className="tv-header-title font-black tracking-tight text-white">Tablero de Producción</h1>
+                        </div>
+                        <div className="flex items-center gap-6">
+                            <div className="text-right min-w-0">
+                            <p className="tv-header-meta text-slate-400 font-bold uppercase tracking-wider">Actualizado en tiempo real</p>
+                            <p className="tv-header-date font-bold text-slate-200">{new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+                            </div>
+                            <ConnectionBadge dark />
+                            <button onClick={() => setIsTvMode(false)} className="bg-slate-800 hover:bg-slate-700 p-3 rounded-xl transition-colors text-slate-300 hover:text-white" title="Salir del Modo TV">
+                                <X size={28} />
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="tv-main flex-1 flex flex-col overflow-hidden bg-slate-900 relative min-h-0">
+                        <div className="tv-grid shrink-0 animate-in fade-in duration-500">
+                            <div className="tv-machine-head bg-slate-950 flex items-center justify-center">
+                                <span className="tv-machine-name text-slate-400 font-black uppercase tracking-widest text-center">Turnos</span>
+                            </div>
+                            {MACHINES.map(machine => {
+                                const machineTasks = activeManufacturingTasks.filter(t => (t.machines ? t.machines.includes(machine) : t.machine === machine));
+                                const mColor = machineColors[machine];
+                                return (
+                                    <div key={machine} className="tv-machine-head bg-slate-800/40 border-b-8 flex flex-col items-center justify-center relative overflow-hidden shadow-lg" style={{ borderBottomColor: mColor }}>
+                                        <div className="absolute -right-2 -bottom-2 opacity-10"><Factory size={64} style={{ color: mColor }} /></div>
+                                        <h2 className="tv-machine-name font-black tracking-wide text-center uppercase z-10" style={{ color: mColor }}>{machine}</h2>
+                                        <span className="tv-machine-count bg-slate-900 font-bold rounded-full border z-10 shadow-sm" style={{ color: mColor, borderColor: hexToRgba(mColor, 0.4) }}>{machineTasks.length} órdenes</span>
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        <div className="flex-1 overflow-hidden animate-in fade-in duration-500 min-h-0 pt-2">
+                            <div className="tv-grid h-full min-h-0">
+                                <div className={`tv-shift ${currentShift.bg} border-2 ${currentShift.border} text-center flex flex-col justify-center items-center shadow-lg relative overflow-hidden h-full`}>
+                                    <div className="absolute -right-6 -bottom-6 opacity-10" style={{ fontSize: '10rem' }}>{currentShift.icon}</div>
+                                    <span className="tv-shift-icon z-10 drop-shadow-md">{currentShift.icon}</span>
+                                    <h2 className={`tv-shift-name font-black tracking-wider ${currentShift.text} z-10 uppercase`}>{currentShift.name}</h2>
+                                    <span className={`tv-shift-status font-bold ${currentShift.text} opacity-80 block z-10 bg-slate-900/50 rounded-xl border border-white/5`}>
+                                        EN CURSO <br/> <span className="tv-shift-time">{currentShift.time}</span>
+                                    </span>
+                                </div>
+
+                                {MACHINES.map(machine => {
+                                    const mColor = machineColors[machine];
+                                    const shiftTasks = tvTasksByMachine[machine];
+
+                                    return (
+                                    <div key={`${currentShift.id}-${machine}`} className="tv-machine-column bg-slate-800/30 border border-slate-700/50 h-full" style={{ gridTemplateRows: shiftTasks.length > 0 ? `repeat(${shiftTasks.length}, minmax(0, 1fr))` : '1fr', gap: `${tvColumnGap}px` }}>
+                                        {shiftTasks.length > 0 ? (
+                                        shiftTasks.map(t => (
+                                            <div key={t.id} className="tv-task-card bg-slate-900 shadow-2xl hover:bg-slate-800 transition-colors" style={{ borderLeftColor: mColor }}>
+                                            <div className="tv-task-top">
+                                                <p className="tv-task-title font-black text-white" title={t.title}>{t.title}</p>
+                                                <div className="tv-task-dates grid grid-cols-1">
+                                                {t.date && (
+                                                    <div className="tv-task-line flex text-slate-400">
+                                                    <CalendarIcon size={18} className="text-emerald-400 shrink-0"/> 
+                                                    <span className="font-medium text-slate-200">{t.date} <span className="text-slate-400 font-bold">{t.time || ''}</span></span>
+                                                    </div>
+                                                )}
+                                                {t.endDate && (
+                                                    <div className="tv-task-line flex text-slate-400">
+                                                    <CheckCircle size={18} className="text-red-400 shrink-0"/> 
+                                                    <span className="font-medium text-slate-200">{t.endDate} <span className="text-slate-400 font-bold">{t.endTime || ''}</span></span>
+                                                    </div>
+                                                )}
+                                                </div>
+                                            </div>
+                                            <div className="tv-task-bottom border-t border-slate-800 grid items-center">
+                                                {t.quantity ? (
+                                                <div className="flex items-center gap-2 text-slate-300">
+                                                    <Settings size={20} className="text-indigo-400"/>
+                                                    <span className="tv-quantity font-black text-white">{t.quantity} <span className="tv-unit font-bold text-slate-500 uppercase tracking-widest">uds</span></span>
+                                                </div>
+                                                ) : <div></div>}
+                                                {t.orders && (
+                                                <div className="flex items-center justify-end gap-2 text-slate-300">
+                                                    <FileText size={18} className="text-blue-400 shrink-0" />
+                                                    <span className="tv-order bg-blue-900/40 text-blue-200 font-black rounded-lg border border-blue-800/50 tracking-wide">{t.orders}</span>
+                                                </div>
+                                                )}
+                                            </div>
+                                            </div>
+                                        ))
+                                        ) : (
+                                        <div className="m-auto flex flex-col items-center text-slate-600 opacity-40">
+                                            <Circle size={56} className="mb-4" />
+                                            <span className="tv-empty font-black uppercase tracking-widest">Sin asignar</span>
+                                        </div>
+                                        )}
+                                    </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                );
+            }
+            // ===========================================================
+
+            const SidebarItem = ({ id, icon: IconComponent, label, count }) => (
+                <button
+                onClick={() => { setActiveTab(id); setIsMobileMenuOpen(false); }}
+                className={`w-full flex items-center justify-between p-3 rounded-xl transition-all duration-200 mb-2 ${
+                    activeTab === id ? 'bg-indigo-600 text-white shadow-md shadow-indigo-200' : 'text-slate-600 hover:bg-slate-100'
+                }`}
+                >
+                <div className="flex items-center gap-3"><IconComponent size={20} /><span className="font-medium">{label}</span></div>
+                {count !== undefined && count > 0 && (
+                    <span className={`text-xs px-2 py-1 rounded-full ${activeTab === id ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-600'}`}>{count}</span>
+                )}
+                </button>
+            );
+
+            const TaskCard = ({ task }) => {
+                const isOverdue = task.date && new Date(task.date + 'T' + (task.time || '23:59')) < new Date() && !task.completed;
+                const isManufacturing = task.type === 'manufacturing';
+                const taskMachines = task.machines || (task.machine ? [task.machine] : []);
+                const primaryColor = isManufacturing && taskMachines.length > 0 ? machineColors[taskMachines[0]] : null;
+                
+                return (
+                <div className={`group relative bg-white p-4 rounded-xl border transition-all duration-200 hover:shadow-md flex items-start gap-4 ${task.completed ? 'opacity-60 border-slate-100 bg-slate-50' : 'border-slate-200'} ${isOverdue ? 'border-red-200 bg-red-50/30' : ''} ${isManufacturing ? 'border-l-4' : ''}`}
+                    style={isManufacturing ? { borderLeftColor: primaryColor } : {}}
+                >
+                    <button onClick={() => toggleTask(task)} className={`mt-1 flex-shrink-0 transition-colors ${task.completed ? 'text-green-500' : 'text-slate-300 hover:text-indigo-500'}`}>
+                    {task.completed ? <CheckCircle size={24} className="text-green-500" /> : <Circle size={24} />}
+                    </button>
+                    <div className="flex-1 min-w-0 cursor-pointer" onClick={() => setViewingTask(task)}>
+                    <div className="flex items-start justify-between mb-1">
+                        <h3 className={`font-semibold text-lg truncate pr-4 ${task.completed ? 'line-through text-slate-400' : 'text-slate-800'}`}>{task.title}</h3>
+                        <div className="flex gap-1 flex-wrap justify-end max-w-[40%]">
+                        {isManufacturing ? (
+                            taskMachines.map(m => (
+                            <span key={m} className="text-[9px] px-1.5 py-0.5 rounded-md font-bold uppercase tracking-wider whitespace-nowrap" style={{ backgroundColor: hexToRgba(machineColors[m], 0.1), color: machineColors[m] }}>{m}</span>
+                            ))
+                        ) : (
+                            <span className="text-xs px-2 py-1 rounded-md font-medium shrink-0 bg-slate-100 text-slate-600">{task.category}</span>
+                        )}
+                        </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-4 mt-2 text-sm text-slate-500">
+                        {(task.date) && (
+                        <div className={`flex items-center gap-1 ${isOverdue ? 'text-red-500 font-medium' : ''}`}>
+                            <CalendarIcon size={14} /><span>{task.date} {task.time && ` ${task.time}`} {task.endDate && ` → ${task.endDate}`}</span>
+                        </div>
+                        )}
+                        {isManufacturing && task.quantity && (
+                        <div className="flex items-center gap-1 text-slate-600 font-medium"><Settings size={14} /><span>Cant: {task.quantity}</span></div>
+                        )}
+                        {isManufacturing && task.orders && (
+                        <div className="flex items-center gap-1 text-blue-600 font-medium bg-blue-50 px-2 py-0.5 rounded"><FileText size={14} /><span>Ref: {task.orders}</span></div>
+                        )}
+                        {isManufacturing && (
+                        <div className="flex items-center gap-1 font-medium" style={{ color: primaryColor }}><Factory size={14} /> <span>Producción</span></div>
+                        )}
+                    </div>
+                    </div>
+                    <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 flex gap-1 transition-opacity bg-white/80 backdrop-blur-sm rounded-lg shadow-sm border border-slate-100 p-1">
+                    <button onClick={() => openEditForm(task)} className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-md" title="Editar"><Pencil size={16} /></button>
+                    <button onClick={() => deleteTask(task.id)} className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md" title="Eliminar"><Trash2 size={16} /></button>
+                    </div>
+                </div>
+                );
+            };
+
+            const CalendarView = ({ type }) => { 
+                const isManufacturing = type === 'manufacturing';
+                const days = calendarView === 'month' ? getDaysInMonth(currentDate) : getDaysInWeek(currentDate);
+                const calendarTasks = tasks.filter(t => {
+                if (isManufacturing) return t.type === 'manufacturing'; return t.type !== 'manufacturing';
+                });
+
+                return (
+                <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden h-full flex flex-col">
+                    <div className="flex flex-col sm:flex-row items-center justify-between p-4 border-b border-slate-200 bg-slate-50 gap-4">
+                    <div className="flex items-center gap-4">
+                        <h2 className="text-lg font-bold text-slate-800 capitalize flex items-center gap-2">
+                        {isManufacturing ? <Factory size={20} className="text-orange-600"/> : <CalendarIcon size={20} className="text-indigo-600"/>}
+                        {calendarView === 'month' ? `${MONTHS[currentDate.getMonth()]} ${currentDate.getFullYear()}` : `Semana del ${days[0].getDate()} ${MONTHS[days[0].getMonth()]}`}
+                        </h2>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <div className="flex bg-white border border-slate-200 rounded-lg p-1 mr-2">
+                        <button onClick={() => setCalendarView('month')} className={`p-1.5 rounded-md transition-all ${calendarView === 'month' ? 'bg-slate-100 text-slate-800' : 'text-slate-400 hover:text-slate-600'}`}><Grid size={18} /></button>
+                        <button onClick={() => setCalendarView('week')} className={`p-1.5 rounded-md transition-all ${calendarView === 'week' ? 'bg-slate-100 text-slate-800' : 'text-slate-400 hover:text-slate-600'}`}><Columns size={18} /></button>
+                        </div>
+                        <button onClick={() => changeDate(-1)} className="p-2 hover:bg-white rounded-lg border border-transparent hover:border-slate-300 transition-all"><ChevronLeft size={20} /></button>
+                        <button onClick={() => changeDate(1)} className="p-2 hover:bg-white rounded-lg border border-transparent hover:border-slate-300 transition-all"><ChevronRight size={20} /></button>
+                    </div>
+                    </div>
+                    <div className={`grid grid-cols-7 border-b border-slate-200`}>
+                    {DAYS_OF_WEEK.map((day, i) => <div key={i} className="py-2 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider bg-slate-50">{day}</div>)}
+                    </div>
+                    <div className={`grid ${calendarView === 'month' ? 'grid-cols-7 auto-rows-fr' : 'grid-cols-7 h-full'} bg-slate-100 gap-px flex-1 overflow-y-auto`}>
+                    {days.map((day, idx) => {
+                        if (!day) return <div key={idx} className="bg-white/50" />;
+                        const isToday = isSameDay(day, new Date().toISOString());
+                        const dayTasks = calendarTasks.filter(t => checkDateInRange(day, t));
+
+                        return (
+                        <div key={idx} className={`bg-white p-2 min-h-[100px] hover:bg-slate-50 transition-colors cursor-pointer group flex flex-col ${isToday ? 'bg-indigo-50/30' : ''}`}
+                            onClick={() => { setNewTaskDate(day.toISOString().split('T')[0]); setNewTaskType(isManufacturing ? 'manufacturing' : 'task'); setIsFormOpen(true); }}>
+                            <span className={`text-sm font-medium w-7 h-7 flex items-center justify-center rounded-full mb-1 shrink-0 ${isToday ? 'bg-indigo-600 text-white' : 'text-slate-700'}`}>{day.getDate()}</span>
+                            <div className="space-y-1 overflow-y-auto custom-scrollbar flex-1">
+                            {dayTasks.map(t => {
+                                const isManuf = t.type === 'manufacturing';
+                                const taskMachines = t.machines || (t.machine ? [t.machine] : []);
+                                const primaryColor = isManuf && taskMachines.length > 0 ? machineColors[taskMachines[0]] : null;
+                                return (
+                                <div key={t.id} onClick={(e) => { e.stopPropagation(); setViewingTask(t); }} className={`text-[10px] px-1.5 py-1 rounded border-l-2 font-medium flex flex-col mb-1 shadow-sm transition-transform hover:scale-[1.02] ${!isManuf && t.type === 'reminder' ? 'bg-indigo-50 text-indigo-800 border-indigo-500 hover:bg-indigo-100' : ''} ${!isManuf && t.type !== 'reminder' ? 'bg-slate-100 text-slate-700 border-slate-400 hover:bg-slate-200' : ''} ${t.completed ? 'opacity-50 line-through' : ''}`} style={isManuf ? { backgroundColor: hexToRgba(primaryColor, 0.1), borderLeftColor: primaryColor } : {}}>
+                                    <div className="flex justify-between items-center w-full truncate"><span className="font-bold truncate" style={isManuf ? { color: '#1e293b' } : {}} title={t.title}>{t.title}</span></div>
+                                    {isManuf && (
+                                    <div className="flex flex-col mt-0.5">
+                                        <div className="flex gap-1 mb-0.5 flex-wrap">{taskMachines.map(m => <div key={m} className="w-2 h-2 rounded-full shadow-sm" style={{ backgroundColor: machineColors[m] }} title={m} />)}</div>
+                                        {t.date && t.endDate && <span className="text-[8px] text-slate-500 uppercase font-bold mt-0.5">T: {getShiftsText(t.date, t.time, t.endDate, t.endTime)}</span>}
+                                        {t.quantity && <span className="text-[9px] text-slate-600 font-bold">{t.quantity}u</span>}
+                                    </div>
+                                    )}
+                                </div>
+                                );
+                            })}
+                            </div>
+                        </div>
+                        );
+                    })}
+                    </div>
+                </div>
+                );
+            };
+
+            const ManufacturingList = () => (
+                <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <h3 className="text-xl font-bold text-slate-800">Panel de Producción</h3>
+                    <div className="flex items-center gap-2">
+                    <button onClick={shareViaWhatsApp} className="text-sm bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium shadow-sm flex items-center gap-2 transition-colors"><Share2 size={16} /> <span className="hidden sm:inline">Compartir WhatsApp</span></button>
+                    <button onClick={() => { closeForm(); setNewTaskType('manufacturing'); setIsFormOpen(true); }} className="text-sm bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg font-medium shadow-sm flex items-center gap-2 transition-colors"><Plus size={16} /> Orden Producción</button>
+                    </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {MACHINES.map(machine => {
+                    const machineTasks = tasks.filter(t => t.type === 'manufacturing' && !t.completed && !isTaskExpired(t) && (t.machines ? t.machines.includes(machine) : t.machine === machine)).sort((a, b) => a.createdAt - b.createdAt);
+                    const mColor = machineColors[machine];
+                    return (
+                        <div key={machine} className="bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col h-full overflow-hidden">
+                        <div className="p-3 border-b border-slate-100 flex justify-between items-center cursor-pointer hover:opacity-90 transition-opacity group" style={{ backgroundColor: hexToRgba(mColor, 0.1) }} onClick={() => { closeForm(); setNewTaskType('manufacturing'); setMachine1(machine); setIsFormOpen(true); }}>
+                            <div className="flex items-center gap-2">
+                            <label onClick={(e) => e.stopPropagation()} className="cursor-pointer relative w-5 h-5 flex items-center justify-center">
+                                <input type="color" value={mColor} onChange={(e) => handleColorChange(machine, e.target.value)} className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"/>
+                                <div className="w-4 h-4 rounded-full shadow-sm border border-white" style={{ backgroundColor: mColor }}></div>
+                            </label>
+                            <h4 className="font-bold flex items-center gap-2" style={{ color: mColor }}><Settings size={16} className="group-hover:rotate-90 transition-transform duration-300"/> {machine}</h4>
+                            </div>
+                            <div className="flex items-center gap-2">
+                            <Plus size={16} style={{ color: mColor }} className="opacity-0 group-hover:opacity-100 transition-opacity" />
+                            <span className="bg-white font-bold text-xs px-2 py-0.5 rounded-full shadow-sm" style={{ color: mColor }}>{machineTasks.length}</span>
+                            </div>
+                        </div>
+                        <div className="p-3 space-y-2 flex-1 min-h-[100px] bg-slate-50/50">
+                            {machineTasks.length > 0 ? (
+                            machineTasks.map(t => (
+                                <div key={t.id} onClick={(e) => { e.stopPropagation(); setViewingTask(t); }} className="bg-white p-3 rounded-lg border border-slate-200 shadow-sm hover:shadow-md transition-all cursor-pointer border-l-4" style={{ borderLeftColor: mColor }}>
+                                <p className="font-medium text-slate-800 text-sm truncate" title={t.title}>{t.title}</p>
+                                <div className="flex flex-col gap-1 mt-2">
+                                    {t.date && <span className="text-xs text-slate-500 flex items-center gap-1"><CalendarIcon size={10}/> Inicio: {t.date} {t.time}</span>}
+                                    {t.endDate && <span className="text-xs text-slate-500 flex items-center gap-1"><CheckCircle size={10}/> Fin: {t.endDate} {t.endTime}</span>}
+                                    {t.date && t.endDate && <span className="text-xs text-indigo-600 font-bold flex items-center gap-1"><Users size={10}/> Turnos: {getShiftsText(t.date, t.time, t.endDate, t.endTime)}</span>}
+                                    {t.quantity && <span className="text-xs text-slate-700 font-bold">Cant: {t.quantity}</span>}
+                                    {t.orders && <span className="text-xs text-blue-600 font-bold flex items-center gap-1"><FileText size={10}/> {t.orders}</span>}
+                                </div>
+                                </div>
+                            ))
+                            ) : <div className="h-full flex items-center justify-center text-slate-400 text-xs italic py-4">Disponible</div>}
+                        </div>
+                        </div>
+                    );
+                    })}
+                </div>
+                </div>
+            );
+
+            const AnalysisView = () => {
+                const filteredLogs = logs.filter(l => logViewMode === 'month' ? l.date.startsWith(logMonth) : l.date.startsWith(logYear));
+                const [evolutionFormat, setEvolutionFormat] = useState('calendar'); 
+                const [sortConfig, setSortConfig] = useState({
+                workers: { key: 'score', direction: 'desc' }, machines: { key: 'good', direction: 'desc' },
+                shifts: { key: 'good', direction: 'desc' },
+                slabs: { key: 'bad', direction: 'desc' }, days: { key: 'date', direction: 'asc' }
+                });
+
+                const handleSort = (table, key) => {
+                setSortConfig(prev => {
+                    const current = prev[table];
+                    if (current.key === key) return { ...prev, [table]: { key, direction: current.direction === 'desc' ? 'asc' : 'desc' } };
+                    return { ...prev, [table]: { key, direction: 'desc' } };
+                });
+                };
+
+                const sortData = (data, config) => {
+                return [...data].sort((a, b) => {
+                    let valA = a[config.key]; let valB = b[config.key];
+                    if (typeof valA === 'string' && typeof valB === 'string') return config.direction === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
+                    if (valA < valB) return config.direction === 'asc' ? -1 : 1;
+                    if (valA > valB) return config.direction === 'asc' ? 1 : -1;
+                    return 0;
+                });
+                };
+
+                const SortHeader = ({ table, sortKey, label, align = 'left', className = '' }) => {
+                const isActive = sortConfig[table].key === sortKey;
+                return (
+                    <th className={`p-3 cursor-pointer hover:bg-slate-200 transition-colors select-none ${className}`} onClick={() => handleSort(table, sortKey)}>
+                    <div className={`flex items-center gap-1 justify-${align === 'right' ? 'end' : align === 'center' ? 'center' : 'start'} whitespace-nowrap`}>
+                        {label}
+                        {isActive ? (sortConfig[table].direction === 'desc' ? <ArrowDown size={14} className="text-indigo-600"/> : <ArrowUp size={14} className="text-indigo-600"/>) : <ArrowUpDown size={14} className="text-slate-300"/>}
+                    </div>
+                    </th>
+                );
+                };
+
+                const workerStats = {}; const slabStats = {}; const shiftStats = {}; const dayStats = {}; const machineStats = {};   
+
+                filteredLogs.forEach(log => {
+                const good = Number(log.goodQuantity) || 0; const bad = Number(log.badQuantity) || 0;
+                const validWorkers = [log.worker1, log.worker2, log.worker3, log.worker4].filter(w => w && w !== ''); const numWorkers = validWorkers.length;
+                
+                // EXPECTATIVA FIJA POR MÁQUINA/TURNO:
+                const teamExpected = getExpectedProduction(log.slabType);
+                
+                const netGood = Math.max(0, good - (bad * 2));
+                const teamScore = teamExpected > 0 ? (netGood / teamExpected) * 100 : 0;
+                
+                if (numWorkers > 0) {
+                    const goodPerWorker = good / numWorkers; const badPerWorker = bad / numWorkers;
+                    validWorkers.forEach(worker => {
+                    if (!workerStats[worker]) workerStats[worker] = { good: 0, bad: 0, score: 0, days: new Set() };
+                    workerStats[worker].good += goodPerWorker; workerStats[worker].bad += badPerWorker;
+                    workerStats[worker].score += teamScore; workerStats[worker].days.add(log.date);
+                    });
+                }
+
+                const slabParts = [log.slabType]; if (log.grainType) slabParts.push(`GRANO ${log.grainType}`); if (log.color) slabParts.push(log.color);
+                const slabName = slabParts.filter(Boolean).join(' ') || 'Sin especificar';
+                if (!slabStats[slabName]) slabStats[slabName] = { good: 0, bad: 0 };
+                slabStats[slabName].good += good; slabStats[slabName].bad += bad;
+
+                const shiftName = log.shift || 'Sin especificar';
+                if (!shiftStats[shiftName]) shiftStats[shiftName] = { good: 0, bad: 0, score: 0, sessions: new Set() };
+                shiftStats[shiftName].good += good; shiftStats[shiftName].bad += bad;
+                shiftStats[shiftName].score += teamScore; shiftStats[shiftName].sessions.add(log.date);
+
+                const machineName = log.machine || 'Sin máquina';
+                if (!machineStats[machineName]) machineStats[machineName] = { good: 0, bad: 0 };
+                machineStats[machineName].good += good; machineStats[machineName].bad += bad;
+
+                const periodKey = logViewMode === 'year' ? log.date.substring(0, 7) : log.date;
+                if (!dayStats[periodKey]) dayStats[periodKey] = { good: 0, bad: 0, shifts: {} };
+                dayStats[periodKey].good += good; dayStats[periodKey].bad += bad;
+
+                if (logViewMode === 'month') {
+                    const shiftNameKey = log.shift || 'Otro';
+                    if (!dayStats[periodKey].shifts[shiftNameKey]) dayStats[periodKey].shifts[shiftNameKey] = { good: 0, bad: 0, workers: new Set() };
+                    dayStats[periodKey].shifts[shiftNameKey].good += good; dayStats[periodKey].shifts[shiftNameKey].bad += bad;
+                    if (log.worker1) dayStats[periodKey].shifts[shiftNameKey].workers.add(log.worker1.split(' ')[0]);
+                    if (log.worker2) dayStats[periodKey].shifts[shiftNameKey].workers.add(log.worker2.split(' ')[0]);
+                    if (log.worker3) dayStats[periodKey].shifts[shiftNameKey].workers.add(log.worker3.split(' ')[0]);
+                    if (log.worker4) dayStats[periodKey].shifts[shiftNameKey].workers.add(log.worker4.split(' ')[0]);
+                }
+                });
+
+                const calcMerma = (good, bad) => { const total = good + bad; return total === 0 ? 0 : ((bad / total) * 100).toFixed(1); };
+
+                let baseWorkersArray = Object.keys(workerStats).map(w => {
+                const good = Math.round(workerStats[w].good); const bad = Math.round(workerStats[w].bad); const diff = good - bad;
+                const days = workerStats[w].days.size; const score = Math.round(workerStats[w].score); const merma = parseFloat(calcMerma(good, bad));
+                const avgEfficiency = days > 0 ? Math.round(score / days) : 0;
+                return { name: w, good, bad, diff, days, merma, score, avgEfficiency };
+                });
+                
+                baseWorkersArray.sort((a, b) => b.score - a.score); baseWorkersArray.forEach((w, idx) => w.rank = idx + 1);
+                const workersArray = sortData(baseWorkersArray, sortConfig.workers);
+
+                const slabsArray = sortData(Object.keys(slabStats).map(s => ({ name: s, good: slabStats[s].good, bad: slabStats[s].bad, diff: slabStats[s].good - slabStats[s].bad, merma: parseFloat(calcMerma(slabStats[s].good, slabStats[s].bad)) })), sortConfig.slabs);
+                const shiftsArray = sortData(Object.keys(shiftStats).map(s => ({ name: s, good: shiftStats[s].good, bad: shiftStats[s].bad, diff: shiftStats[s].good - shiftStats[s].bad, merma: parseFloat(calcMerma(shiftStats[s].good, shiftStats[s].bad)), efficiency: shiftStats[s].sessions.size > 0 ? Math.round(shiftStats[s].score / shiftStats[s].sessions.size) : 0 })), sortConfig.shifts);
+                const machinesArray = sortData(Object.keys(machineStats).map(m => ({ name: m, good: machineStats[m].good, bad: machineStats[m].bad, diff: machineStats[m].good - machineStats[m].bad, merma: parseFloat(calcMerma(machineStats[m].good, machineStats[m].bad)) })), sortConfig.machines);
+                const daysArray = sortData(Object.keys(dayStats).map(d => ({ date: d, display: logViewMode === 'year' ? `${MONTHS[parseInt(d.substring(5,7))-1]} ${d.substring(0,4)}` : d, total: dayStats[d].good + dayStats[d].bad, good: dayStats[d].good, bad: dayStats[d].bad, diff: dayStats[d].good - dayStats[d].bad, merma: parseFloat(calcMerma(dayStats[d].good, dayStats[d].bad)) })), sortConfig.days);
+
+                const kpiTotalGood = filteredLogs.reduce((sum, log) => sum + (Number(log.goodQuantity) || 0), 0);
+                const kpiTotalBad = filteredLogs.reduce((sum, log) => sum + (Number(log.badQuantity) || 0), 0);
+                const kpiGlobalMerma = calcMerma(kpiTotalGood, kpiTotalBad);
+                const bestMachineSorted = [...machinesArray].sort((a,b) => b.good - a.good);
+                const kpiTopMachine = bestMachineSorted.length > 0 ? bestMachineSorted[0].name : '-';
+
+                return (
+                <div className="space-y-6 max-w-7xl mx-auto">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex flex-wrap items-center gap-4">
+                        <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2"><PieChart className="text-indigo-600" /> Dashboard</h3>
+                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex bg-slate-100 p-1 rounded-lg">
+                            <button onClick={() => setLogViewMode('month')} className={`px-3 py-1 text-sm font-medium rounded-md transition-all ${logViewMode === 'month' ? 'bg-white shadow-sm text-indigo-700' : 'text-slate-500 hover:text-slate-700'}`}>Mensual</button>
+                            <button onClick={() => setLogViewMode('year')} className={`px-3 py-1 text-sm font-medium rounded-md transition-all ${logViewMode === 'year' ? 'bg-white shadow-sm text-indigo-700' : 'text-slate-500 hover:text-slate-700'}`}>Anual</button>
+                        </div>
+                        {logViewMode === 'month' ? (
+                            <input type="month" value={logMonth} onChange={(e) => setLogMonth(e.target.value)} className="px-3 py-1.5 border border-slate-200 rounded-lg text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none"/>
+                        ) : (
+                            <select value={logYear} onChange={(e) => setLogYear(e.target.value)} className="px-3 py-1.5 border border-slate-200 rounded-lg text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none bg-white cursor-pointer">
+                            {availableYears.map(y => <option key={y} value={y}>{y}</option>)}
+                            </select>
+                        )}
+                        </div>
+                    </div>
+                    </div>
+
+                    {filteredLogs.length === 0 ? (
+                    <div className="bg-white rounded-xl p-8 text-center text-slate-400 border border-slate-200">No hay datos registrados para este {logViewMode === 'year' ? 'año' : 'mes'}.</div>
+                    ) : (
+                    <>
+                        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+                        <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col"><span className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1"><CheckCircle size={14}/> Total Buenas</span><span className="text-2xl font-black text-emerald-600">{kpiTotalGood} <span className="text-sm font-medium text-slate-500">uds</span></span></div>
+                        <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col"><span className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1"><X size={14}/> Total Malas</span><span className="text-2xl font-black text-red-500">{kpiTotalBad} <span className="text-sm font-medium text-slate-500">uds</span></span></div>
+                        <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col"><span className="text-xs font-bold text-blue-500 uppercase tracking-wider mb-1 flex items-center gap-1"><Activity size={14}/> Dif. Neta</span><span className="text-2xl font-black text-blue-600">{kpiTotalGood - kpiTotalBad} <span className="text-sm font-medium text-slate-500">uds</span></span></div>
+                        <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col"><span className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1"><PieChart size={14}/> % Merma</span><span className={`text-2xl font-black ${kpiGlobalMerma > 5 ? 'text-red-500' : 'text-slate-700'}`}>{kpiGlobalMerma}%</span></div>
+                        <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col"><span className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1 flex items-center gap-1"><Factory size={14}/> Mejor Máquina</span><span className="text-xl font-black text-indigo-700 truncate capitalize">{kpiTopMachine}</span></div>
+                        </div>
+
+                        {baseWorkersArray.length > 0 && (
+                        <div className="bg-gradient-to-br from-slate-900 to-indigo-950 rounded-2xl shadow-lg border border-indigo-900/50 p-6 text-white mb-6 relative overflow-hidden">
+                            <div className="absolute -right-10 -top-10 opacity-5"><Trophy size={200} /></div>
+                            <div className="flex items-center gap-3 mb-6 relative z-10">
+                            <div className="p-3 bg-yellow-500/20 rounded-xl"><Trophy className="text-yellow-400" size={28} /></div>
+                            <div>
+                                <h4 className="font-black text-2xl tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 to-yellow-500">Ranking de Incentivos</h4>
+                                <p className="text-indigo-200 text-sm font-medium">Fórmula: Eficiencia sobre meta esperada por tipo de losa. 100 pts = Turno Perfecto.</p>
+                            </div>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 relative z-10 pt-4">
+                            {baseWorkersArray.slice(0, 3).map((w, index) => (
+                                <div key={w.name} className={`relative p-5 rounded-xl border flex flex-col items-center text-center transition-transform hover:-translate-y-1 ${index === 0 ? 'bg-gradient-to-b from-yellow-500/20 to-yellow-500/5 border-yellow-500/50 shadow-[0_0_15px_rgba(234,179,8,0.2)]' : index === 1 ? 'bg-gradient-to-b from-slate-300/20 to-slate-300/5 border-slate-300/50' : 'bg-gradient-to-b from-orange-500/20 to-orange-500/5 border-orange-500/50'}`}>
+                                <div className={`absolute -top-5 w-10 h-10 rounded-full flex items-center justify-center font-black shadow-lg border-2 border-slate-900 ${index === 0 ? 'bg-yellow-400 text-yellow-900' : index === 1 ? 'bg-slate-300 text-slate-800' : 'bg-orange-400 text-orange-900'}`}>
+                                    {index === 0 ? <Medal size={20}/> : index + 1}
+                                </div>
+                                <h5 className="font-bold text-lg mb-1 mt-2 text-slate-100">{w.name}</h5>
+                                <p className="text-3xl font-black mb-1 text-white tracking-tight">{w.score} <span className="text-xs font-normal text-slate-400 uppercase tracking-widest">pts</span></p>
+                                <p className="text-sm font-bold text-blue-300 mb-3" title="Eficiencia media diaria">Media: {w.avgEfficiency}%</p>
+                                <div className="flex gap-4 text-xs font-bold w-full justify-center bg-slate-950/50 py-2 rounded-lg border border-white/5">
+                                    <span className="text-emerald-400 flex items-center gap-1"><CheckCircle size={12}/> {w.good}</span><span className="text-red-400 flex items-center gap-1"><X size={12}/> {w.bad}</span><span className="text-slate-300 flex items-center gap-1"><TrendingDown size={12}/> {w.merma}%</span>
+                                </div>
+                                </div>
+                            ))}
+                            </div>
+                        </div>
+                        )}
+
+                        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                            <div className="bg-slate-50 p-4 border-b border-slate-200 flex justify-between items-center">
+                            <h4 className="font-bold text-slate-700 flex items-center gap-2"><Users size={18}/> Clasificación General</h4>
+                            </div>
+                            <div className="overflow-x-auto max-h-[400px] custom-scrollbar">
+                            <table className="w-full text-left text-sm">
+                                <thead className="bg-slate-50 text-xs uppercase text-slate-500 sticky top-0 shadow-sm z-10">
+                                <tr>
+                                    <SortHeader table="workers" sortKey="name" label="Trabajador" />
+                                    <SortHeader table="workers" sortKey="days" label="Días" align="center" />
+                                    <SortHeader table="workers" sortKey="good" label="Útiles" align="right" />
+                                    <SortHeader table="workers" sortKey="bad" label="Malas" align="right" className="text-red-500" />
+                                    <SortHeader table="workers" sortKey="diff" label="Dif." align="right" className="text-blue-600 font-bold" />
+                                    <SortHeader table="workers" sortKey="merma" label="% Merma" align="center" />
+                                    <SortHeader table="workers" sortKey="avgEfficiency" label="% Efic." align="center" className="text-blue-600 font-bold" />
+                                    <SortHeader table="workers" sortKey="score" label="Puntos" align="right" className="text-indigo-700 font-black" />
+                                </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                {workersArray.map((w) => (
+                                    <tr key={w.name} className="hover:bg-slate-50 transition-colors">
+                                    <td className="p-3 font-semibold text-slate-800 flex items-center gap-2"><span className="text-slate-400 text-xs w-4">{w.rank}º</span> {w.name}</td>
+                                    <td className="p-3 text-center font-medium text-slate-500">{w.days}</td>
+                                    <td className="p-3 text-right font-bold text-emerald-600">{w.good}</td>
+                                    <td className="p-3 text-right font-bold text-red-500">{w.bad}</td>
+                                    <td className="p-3 text-right font-bold text-blue-600 bg-blue-50/20">{w.diff}</td>
+                                    <td className="p-3 text-center"><span className={`px-2 py-1 rounded text-xs font-bold ${w.merma > 5 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}`}>{w.merma}%</span></td>
+                                    <td className="p-3 text-center"><span className={`px-2 py-1 rounded text-xs font-bold ${w.avgEfficiency >= 100 ? 'bg-emerald-100 text-emerald-700' : w.avgEfficiency < 80 ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'}`}>{w.avgEfficiency}%</span></td>
+                                    <td className="p-3 text-right font-black text-indigo-600 bg-indigo-50/30">{w.score}</td>
+                                    </tr>
+                                ))}
+                                </tbody>
+                            </table>
+                            </div>
+                        </div>
+
+                        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                            <div className="bg-slate-50 p-4 border-b border-slate-200">
+                            <h4 className="font-bold text-slate-700 flex items-center gap-2"><Wrench size={18} className="text-orange-500"/> Rendimiento por Máquina</h4>
+                            </div>
+                            <div className="overflow-x-auto">
+                            <table className="w-full text-left text-sm">
+                                <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                                <tr>
+                                    <SortHeader table="machines" sortKey="name" label="Máquina" />
+                                    <SortHeader table="machines" sortKey="good" label="Útiles" align="right" />
+                                    <SortHeader table="machines" sortKey="bad" label="Malas" align="right" className="text-red-500" />
+                                    <SortHeader table="machines" sortKey="diff" label="Dif." align="right" className="text-blue-600 font-bold" />
+                                    <SortHeader table="machines" sortKey="merma" label="Fallo" align="center" />
+                                </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                {machinesArray.map(m => (
+                                    <tr key={m.name} className="hover:bg-slate-50 transition-colors">
+                                    <td className="p-3 font-bold capitalize" style={{ color: machineColors[m.name] || '#475569' }}>{m.name}</td>
+                                    <td className="p-3 text-right font-bold text-emerald-600">{m.good}</td>
+                                    <td className="p-3 text-right font-bold text-red-500">{m.bad}</td>
+                                    <td className="p-3 text-right font-bold text-blue-600 bg-blue-50/20">{m.diff}</td>
+                                    <td className="p-3 text-center"><span className={`px-2 py-1 rounded text-xs font-bold ${m.merma > 5 ? 'bg-red-100 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700'}`}>{m.merma}%</span></td>
+                                    </tr>
+                                ))}
+                                </tbody>
+                            </table>
+                            </div>
+                        </div>
+
+                        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                            <div className="bg-slate-50 p-4 border-b border-slate-200">
+                            <h4 className="font-bold text-slate-700 flex items-center gap-2"><Clock size={18}/> Producción por Turno</h4>
+                            </div>
+                            <div className="overflow-x-auto">
+                            <table className="w-full text-left text-sm">
+                                <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                                <tr>
+                                    <SortHeader table="shifts" sortKey="name" label="Turno" />
+                                    <SortHeader table="shifts" sortKey="good" label="Útiles" align="right" />
+                                    <SortHeader table="shifts" sortKey="bad" label="Malas" align="right" className="text-red-500" />
+                                    <SortHeader table="shifts" sortKey="diff" label="Dif." align="right" className="text-blue-600 font-bold" />
+                                    <SortHeader table="shifts" sortKey="merma" label="% Merma" align="center" />
+                                    <SortHeader table="shifts" sortKey="efficiency" label="% Efic." align="center" className="text-indigo-600 font-bold" />
+                                </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                {shiftsArray.map(s => (
+                                    <tr key={s.name} className="hover:bg-slate-50 transition-colors">
+                                    <td className="p-3 font-bold text-slate-800">{s.name}</td>
+                                    <td className="p-3 text-right font-bold text-emerald-600">{s.good}</td>
+                                    <td className="p-3 text-right font-bold text-red-500">{s.bad}</td>
+                                    <td className="p-3 text-right font-bold text-blue-600 bg-blue-50/20">{s.diff}</td>
+                                    <td className="p-3 text-center"><span className={`px-2 py-1 rounded text-xs font-bold ${s.merma > 5 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}`}>{s.merma}%</span></td>
+                                    <td className="p-3 text-center"><span className={`px-2 py-1 rounded text-xs font-bold ${s.efficiency >= 100 ? 'bg-emerald-100 text-emerald-700' : s.efficiency < 80 ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'}`}>{s.efficiency}%</span></td>
+                                    </tr>
+                                ))}
+                                </tbody>
+                            </table>
+                            </div>
+                        </div>
+
+                        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                            <div className="bg-slate-50 p-4 border-b border-slate-200">
+                            <h4 className="font-bold text-slate-700 flex items-center gap-2"><Package size={18}/> Producción/ Merma por tipo de Losa</h4>
+                            </div>
+                            <div className="overflow-x-auto max-h-[300px] custom-scrollbar">
+                            <table className="w-full text-left text-sm">
+                                <thead className="bg-slate-50 text-xs uppercase text-slate-500 sticky top-0 shadow-sm z-10">
+                                <tr>
+                                    <SortHeader table="slabs" sortKey="name" label="Tipo de Losa" />
+                                    <SortHeader table="slabs" sortKey="good" label="Útiles" align="right" />
+                                    <SortHeader table="slabs" sortKey="bad" label="Malas" align="right" className="text-red-500" />
+                                    <SortHeader table="slabs" sortKey="diff" label="Dif." align="right" className="text-blue-600 font-bold" />
+                                    <SortHeader table="slabs" sortKey="merma" label="% Merma" align="center" />
+                                </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                {slabsArray.map(s => (
+                                    <tr key={s.name} className="hover:bg-slate-50 transition-colors">
+                                    <td className="p-3 font-medium text-slate-700">{s.name}</td>
+                                    <td className="p-3 text-right text-emerald-600">{s.good}</td>
+                                    <td className="p-3 text-right font-bold text-red-500">{s.bad}</td>
+                                    <td className="p-3 text-right font-bold text-blue-600 bg-blue-50/20">{s.diff}</td>
+                                    <td className="p-3 text-center"><span className={`px-2 py-1 rounded text-xs font-bold ${s.merma > 5 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}`}>{s.merma}%</span></td>
+                                    </tr>
+                                ))}
+                                </tbody>
+                            </table>
+                            </div>
+                        </div>
+
+                        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col col-span-1 xl:col-span-2">
+                            <div className="bg-slate-50 p-4 border-b border-slate-200 flex justify-between items-center">
+                            <h4 className="font-bold text-slate-700 flex items-center gap-2"><CalendarIcon size={18}/> Evolución {logViewMode === 'year' ? 'Mensual' : 'Diaria'}</h4>
+                            <div className="flex bg-white border border-slate-200 rounded-lg p-1">
+                                <button onClick={() => setEvolutionFormat('calendar')} className={`p-1.5 rounded-md transition-all ${evolutionFormat === 'calendar' ? 'bg-slate-100 text-indigo-700 shadow-sm' : 'text-slate-400 hover:text-slate-600'}`} title="Vista Calendario"><Grid size={16} /></button>
+                                <button onClick={() => setEvolutionFormat('table')} className={`p-1.5 rounded-md transition-all ${evolutionFormat === 'table' ? 'bg-slate-100 text-indigo-700 shadow-sm' : 'text-slate-400 hover:text-slate-600'}`} title="Vista Tabla"><List size={16} /></button>
+                            </div>
+                            </div>
+                            
+                            {evolutionFormat === 'table' ? (
+                            <div className="overflow-x-auto max-h-[400px] custom-scrollbar">
+                                <table className="w-full text-left text-sm">
+                                <thead className="bg-slate-50 text-xs uppercase text-slate-500 sticky top-0 shadow-sm z-10">
+                                    <tr>
+                                    <SortHeader table="days" sortKey="date" label={logViewMode === 'year' ? 'Mes' : 'Día'} />
+                                    <SortHeader table="days" sortKey="total" label="Total" align="right" />
+                                    <SortHeader table="days" sortKey="good" label="Útiles" align="right" />
+                                    <SortHeader table="days" sortKey="bad" label="Malas" align="right" className="text-red-500" />
+                                    <SortHeader table="days" sortKey="diff" label="Dif." align="right" className="text-blue-600 font-bold" />
+                                    <SortHeader table="days" sortKey="merma" label="% Merma" align="center" />
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                    {daysArray.map(d => (
+                                    <tr key={d.date} className="hover:bg-slate-50 transition-colors">
+                                        <td className="p-3 font-bold text-slate-800 capitalize">{d.display}</td>
+                                        <td className="p-3 text-right font-semibold text-indigo-900 bg-indigo-50/20">{d.total}</td>
+                                        <td className="p-3 text-right text-emerald-600">{d.good}</td>
+                                        <td className="p-3 text-right font-bold text-red-500">{d.bad}</td>
+                                        <td className="p-3 text-right font-bold text-blue-600 bg-blue-50/20">{d.diff}</td>
+                                        <td className="p-3 text-center"><span className={`px-2 py-1 rounded text-xs font-bold ${d.merma > 5 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}`}>{d.merma}%</span></td>
+                                    </tr>
+                                    ))}
+                                </tbody>
+                                </table>
+                            </div>
+                            ) : (
+                            <div className="p-4 bg-slate-50/50">
+                                {logViewMode === 'month' ? (
+                                <>
+                                    <div className="grid grid-cols-7 mb-2">
+                                    {DAYS_OF_WEEK.map(d => <div key={d} className="text-center text-[10px] sm:text-xs font-bold text-slate-400 uppercase">{d}</div>)}
+                                    </div>
+                                    <div className="grid grid-cols-7 gap-1 sm:gap-2">
+                                    {(() => {
+                                        const [y, m] = logMonth.split('-');
+                                        const viewDate = new Date(y, m - 1, 1);
+                                        return getDaysInMonth(viewDate).map((day, idx) => {
+                                        if (!day) return <div key={idx} className="bg-transparent p-1 sm:p-2"></div>;
+                                        
+                                        const dateStr = `${day.getFullYear()}-${String(day.getMonth()+1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+                                        const stat = dayStats[dateStr];
+                                        const isToday = isSameDay(day, new Date().toISOString());
+                                        
+                                        return (
+                                            <div key={idx} className={`bg-white rounded-lg sm:rounded-xl border p-1 sm:p-1.5 flex flex-col min-h-[100px] sm:min-h-[120px] hover:shadow-md transition-shadow ${isToday ? 'border-indigo-400 ring-1 ring-indigo-400' : 'border-slate-200'}`}>
+                                            <div className="flex justify-between items-center mb-1 px-1">
+                                                <span className={`text-[10px] sm:text-xs font-bold ${isToday ? 'text-white bg-indigo-600 w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center' : 'text-slate-500'}`}>{day.getDate()}</span>
+                                                {stat && (
+                                                <div className="flex gap-1.5 text-[9px] sm:text-[10px] font-black bg-slate-100 px-1.5 py-0.5 rounded">
+                                                    <span className="text-emerald-600">{stat.good}</span>
+                                                    <span className="text-red-500">{stat.bad}</span>
+                                                </div>
+                                                )}
+                                            </div>
+                                            {stat ? (
+                                                <div className="flex flex-col gap-1 mt-1 flex-1 overflow-y-auto custom-scrollbar pr-0.5">
+                                                {['Día (Mañana)', 'Tarde', 'Noche', 'Otro'].map(sKey => {
+                                                    const sData = stat.shifts[sKey];
+                                                    if (!sData) return null;
+                                                    const shiftColors = { 'Día (Mañana)': 'bg-amber-50 border-amber-100 text-amber-800', 'Tarde': 'bg-orange-50 border-orange-100 text-orange-800', 'Noche': 'bg-indigo-50 border-indigo-100 text-indigo-800', 'Otro': 'bg-slate-50 border-slate-100 text-slate-800' };
+                                                    const sColor = shiftColors[sKey] || shiftColors['Otro'];
+                                                    const workersStr = Array.from(sData.workers).join(', ');
+                                                    const shiftLabel = sKey === 'Día (Mañana)' ? 'DÍA' : sKey.toUpperCase();
+
+                                                    return (
+                                                    <div key={sKey} className={`p-1 rounded border ${sColor} flex flex-col gap-0.5 shadow-sm`}>
+                                                        <div className="flex justify-between items-center">
+                                                        <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-tighter">{shiftLabel}</span>
+                                                        <div className="flex gap-1 text-[8px] sm:text-[9px] font-bold"><span className="text-emerald-600">{sData.good}</span><span className="text-red-500">{sData.bad}</span></div>
+                                                        </div>
+                                                        <span className="text-[7px] sm:text-[8px] font-medium leading-tight truncate opacity-80" title={workersStr}>{workersStr}</span>
+                                                    </div>
+                                                    )
+                                                })}
+                                                </div>
+                                            ) : <div className="m-auto text-slate-200 text-xs">-</div>}
+                                            </div>
+                                        )
+                                        });
+                                    })()}
+                                    </div>
+                                </>
+                                ) : (
+                                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-4">
+                                    {MONTHS.map((monthName, idx) => {
+                                    const monthKey = `${logYear}-${String(idx + 1).padStart(2, '0')}`;
+                                    const stat = dayStats[monthKey];
+                                    const isCurrentMonth = new Date().getMonth() === idx && new Date().getFullYear().toString() === logYear;
+                                    
+                                    return (
+                                        <div key={idx} className={`bg-white rounded-xl border p-3 hover:shadow-md transition-shadow flex flex-col min-h-[90px] sm:min-h-[100px] ${isCurrentMonth ? 'border-indigo-400 ring-1 ring-indigo-400' : 'border-slate-200'}`}>
+                                        <span className={`text-xs sm:text-sm font-bold mb-2 uppercase tracking-widest ${isCurrentMonth ? 'text-indigo-600' : 'text-slate-700'}`}>{monthName.substring(0,3)}</span>
+                                        {stat ? (
+                                            <div className="flex flex-col gap-1 mt-auto">
+                                                <div className="flex justify-between items-center text-[10px] sm:text-xs font-bold text-emerald-600"><CheckCircle size={12} className="hidden sm:block"/> <span>{stat.good}</span></div>
+                                                <div className="flex justify-between items-center text-[10px] sm:text-xs font-bold text-red-500"><X size={12} className="hidden sm:block"/> <span>{stat.bad}</span></div>
+                                                <div className="mt-1 sm:mt-2 pt-1 sm:pt-2 border-t border-slate-100 flex justify-between items-center text-[10px] sm:text-xs font-bold text-slate-600">
+                                                <span className="hidden sm:inline">Merma:</span> 
+                                                <span className={`px-1 rounded ${calcMerma(stat.good, stat.bad) > 5 ? 'bg-red-100 text-red-700' : 'text-slate-600'}`}>{calcMerma(stat.good, stat.bad)}%</span>
+                                                </div>
+                                            </div>
+                                        ) : <div className="m-auto text-slate-300 text-[10px] sm:text-xs font-medium">Sin datos</div>}
+                                        </div>
+                                    )
+                                    })}
+                                </div>
+                                )}
+                            </div>
+                            )}
+                        </div>
+                        </div>
+                    </>
+                    )}
+                </div>
+                );
+            };
+
+            const ProductionLogsView = () => {
+                const filteredLogs = logs.filter(l => logViewMode === 'month' ? l.date.startsWith(logMonth) : l.date.startsWith(logYear));
+                const totalGood = filteredLogs.reduce((acc, curr) => acc + curr.goodQuantity, 0);
+                const totalBad = filteredLogs.reduce((acc, curr) => acc + curr.badQuantity, 0);
+                const totalProduction = totalGood + totalBad;
+                const defectRate = totalProduction > 0 ? ((totalBad / totalProduction) * 100).toFixed(2) : 0;
+
+                return (
+                <div className="space-y-6 max-w-6xl mx-auto">
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div className="flex flex-wrap items-center gap-4">
+                        <h3 className="text-xl font-bold text-slate-800">Control y Mermas</h3>
+                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex bg-slate-100 p-1 rounded-lg">
+                            <button onClick={() => setLogViewMode('month')} className={`px-3 py-1 text-sm font-medium rounded-md transition-all ${logViewMode === 'month' ? 'bg-white shadow-sm text-indigo-700' : 'text-slate-500 hover:text-slate-700'}`}>Mensual</button>
+                            <button onClick={() => setLogViewMode('year')} className={`px-3 py-1 text-sm font-medium rounded-md transition-all ${logViewMode === 'year' ? 'bg-white shadow-sm text-indigo-700' : 'text-slate-500 hover:text-slate-700'}`}>Anual</button>
+                        </div>
+                        {logViewMode === 'month' ? (
+                            <input type="month" value={logMonth} onChange={(e) => setLogMonth(e.target.value)} className="px-3 py-1.5 border border-slate-200 rounded-lg text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none"/>
+                        ) : (
+                            <select value={logYear} onChange={(e) => setLogYear(e.target.value)} className="px-3 py-1.5 border border-slate-200 rounded-lg text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none bg-white cursor-pointer">
+                            {availableYears.map(y => <option key={y} value={y}>{y}</option>)}
+                            </select>
+                        )}
+                        </div>
+                    </div>
+                    
+                    <div className="flex flex-wrap items-center gap-2 mt-2 lg:mt-0">
+                        <button onClick={handleDownloadTemplate} className="text-sm bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-3 py-2.5 rounded-lg font-medium shadow-sm flex items-center gap-2 transition-colors"><FileText size={16} /> <span className="hidden sm:inline">Plantilla</span></button>
+                        <button onClick={() => fileInputRef.current?.click()} disabled={isImporting} className="text-sm bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-3 py-2.5 rounded-lg font-medium shadow-sm flex items-center gap-2 transition-colors"><Upload size={16} /> <span className="hidden sm:inline">{isImporting ? 'Importando...' : 'Importar Excel'}</span></button>
+                        <input type="file" accept=".csv" ref={fileInputRef} onChange={handleImportData} className="hidden" />
+                        <button onClick={handleExportData} disabled={isExporting} className="text-sm bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-60 text-slate-700 px-3 py-2.5 rounded-lg font-medium shadow-sm flex items-center gap-2 transition-colors"><Download size={16} /> <span className="hidden sm:inline">{isExporting ? 'Exportando...' : 'Exportar Excel'}</span></button>
+                        <button onClick={() => setIsLogFormOpen(true)} className="text-sm bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-lg font-medium shadow-sm flex items-center gap-2 transition-colors"><Plus size={16} /> Nuevo Registro</button>
+                    </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
+                        <div className="p-3 bg-emerald-100 text-emerald-600 rounded-lg"><BarChart3 size={24} /></div>
+                        <div><p className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Producción Útil</p><p className="text-2xl font-black text-slate-800">{totalGood} <span className="text-sm font-medium text-slate-500">uds</span></p></div>
+                    </div>
+                    <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
+                        <div className="p-3 bg-red-100 text-red-600 rounded-lg"><TrendingDown size={24} /></div>
+                        <div><p className="text-sm font-semibold text-slate-500 uppercase tracking-wider">Taras / Malas</p><p className="text-2xl font-black text-slate-800">{totalBad} <span className="text-sm font-medium text-slate-500">uds</span></p></div>
+                    </div>
+                    <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4">
+                        <div className={`p-3 rounded-lg ${defectRate > 5 ? 'bg-orange-100 text-orange-600' : 'bg-blue-100 text-blue-600'}`}><ClipboardList size={24} /></div>
+                        <div><p className="text-sm font-semibold text-slate-500 uppercase tracking-wider">% Merma Global</p><p className="text-2xl font-black text-slate-800">{defectRate}%</p></div>
+                    </div>
+                    </div>
+
+                    <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse">
+                        <thead>
+                            <tr className="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+                            <th className="p-4 font-semibold">Fecha / Turno</th>
+                            <th className="p-4 font-semibold">Máquina / Producto</th><th className="p-4 font-semibold text-right">Buenas</th>
+                            <th className="p-4 font-semibold text-right">Malas</th><th className="p-4 font-semibold text-center">% Merma</th>
+                            <th className="p-4 font-semibold text-center">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 text-sm">
+                            {filteredLogs.length > 0 ? (
+                            filteredLogs.map(log => {
+                                const lTotal = log.goodQuantity + log.badQuantity;
+                                const lRate = lTotal > 0 ? ((log.badQuantity / lTotal) * 100).toFixed(1) : 0;
+                                return (
+                                <tr key={log.id} className="hover:bg-slate-50/50 transition-colors">
+                                    <td className="p-4 whitespace-nowrap"><p className="font-bold text-slate-800">{log.date}</p><p className="text-slate-500 text-xs">{log.shift}</p></td>
+                                    <td className="p-4"><p className="font-bold" style={{ color: log.machine ? machineColors[log.machine] : '#94a3b8' }}>{log.machine || 'Sin máquina'}</p><p className="text-slate-600 font-medium">{log.slabType}</p><p className="text-slate-400 text-xs">{log.grainType} {log.color ? `- ${log.color}` : ''}</p></td>
+                                    <td className="p-4 text-right font-bold text-emerald-600 text-base">{log.goodQuantity}</td><td className="p-4 text-right font-bold text-red-500 text-base">{log.badQuantity}</td>
+                                    <td className="p-4 text-center"><span className={`px-2 py-1 rounded text-xs font-bold ${lRate > 5 ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'}`}>{lRate}%</span></td>
+                                    <td className="p-4 text-center">
+                                    <div className="flex items-center justify-center gap-1">
+                                        <button onClick={() => openEditLogForm(log)} className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"><Pencil size={16} /></button>
+                                        <button onClick={() => deleteLog(log.id)} className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"><Trash2 size={16} /></button>
+                                    </div>
+                                    </td>
+                                </tr>
+                                );
+                            })
+                            ) : <tr><td colSpan="6" className="p-8 text-center text-slate-400 italic">No hay registros de producción en este mes.</td></tr>}
+                        </tbody>
+                        </table>
+                    </div>
+                    </div>
+                </div>
+                );
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-50 flex font-sans text-slate-800">
+                <aside className="hidden md:flex flex-col w-64 bg-white border-r border-slate-200 h-screen sticky top-0 z-10">
+                    <div className="p-6 flex items-center gap-3">
+                    <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-bold">G</div>
+                    <h1 className="text-xl font-bold tracking-tight text-slate-800">GestorPro</h1>
+                    </div>
+                    <nav className="flex-1 px-4 py-4 overflow-y-auto custom-scrollbar">
+                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-4 px-2">General</p>
+                    <SidebarItem id="dashboard" icon={Layout} label="Panel Principal" />
+                    <SidebarItem id="calendar_general" icon={CalendarIcon} label="Calendario Personal" />
+                    
+                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-4 px-2 mt-6">Producción</p>
+                    <SidebarItem id="manufacturing_list" icon={Factory} label="Panel Máquinas" count={stats.manufacturing} />
+                    <SidebarItem id="calendar_manufacturing" icon={CalendarIcon} label="Calendario Prod." />
+                    <SidebarItem id="production_logs" icon={ClipboardList} label="Producción" />
+                    <SidebarItem id="analysis" icon={PieChart} label="Dashboard" />
+                    
+                    <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-4 px-2 mt-6">Listas</p>
+                    <SidebarItem id="tasks" icon={List} label="Mis Tareas" count={tasks.filter(t => t.type === 'task' && !t.completed).length} />
+                    <SidebarItem id="reminders" icon={Bell} label="Recordatorios" count={tasks.filter(t => t.type === 'reminder' && !t.completed).length} />
+                    </nav>
+                </aside>
+
+                <main className="flex-1 min-w-0 flex flex-col h-screen overflow-hidden">
+                    <header className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between shrink-0">
+                    <div className="flex items-center gap-3 md:hidden">
+                        <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="text-slate-600">{isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}</button>
+                        <h1 className="font-bold text-lg text-slate-800">GestorPro</h1>
+                    </div>
+                    <h2 className="hidden md:block text-xl font-bold text-slate-800">
+                        {activeTab === 'dashboard' ? 'Panel Principal' : activeTab === 'calendar_general' ? 'Calendario Personal' : activeTab === 'calendar_manufacturing' ? 'Calendario de Producción' : activeTab === 'manufacturing_list' ? 'Control de Máquinas' : activeTab === 'production_logs' ? 'Producción' : activeTab === 'analysis' ? 'Dashboard' : 'Listas'}
+                    </h2>
+                    
+                    <div className="flex items-center gap-3">
+                        <ConnectionBadge />
+                        <button onClick={() => setIsTvMode(true)} className="flex items-center gap-2 bg-slate-800 hover:bg-slate-900 text-white px-4 py-2.5 rounded-lg font-medium transition-all shadow-sm" title="Abrir en Modo Pantalla Gigante para TV"><Tv size={20} /> <span className="hidden sm:inline">Modo TV</span></button>
+                        <button onClick={() => { closeForm(); setIsFormOpen(true); }} className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-lg font-medium transition-all shadow-sm shadow-indigo-200"><Plus size={20} /> <span className="hidden md:inline">Nuevo Item</span></button>
+                    </div>
+                    </header>
+
+                    {isMobileMenuOpen && (
+                    <div className="md:hidden absolute top-[73px] left-0 w-full bg-white border-b border-slate-200 z-50 px-4 py-4 shadow-xl">
+                        <SidebarItem id="dashboard" icon={Layout} label="Panel Principal" />
+                        <SidebarItem id="calendar_general" icon={CalendarIcon} label="Cal. Personal" />
+                        <SidebarItem id="calendar_manufacturing" icon={Factory} label="Cal. Producción" />
+                        <SidebarItem id="manufacturing_list" icon={List} label="Máquinas" />
+                        <SidebarItem id="production_logs" icon={ClipboardList} label="Producción" />
+                        <SidebarItem id="analysis" icon={PieChart} label="Dashboard" />
+                    </div>
+                    )}
+
+                    <div className="flex-1 overflow-y-auto p-4 md:p-8 bg-slate-50/50 custom-scrollbar">
+                    {activeTab === 'calendar_general' && <CalendarView type="general" />}
+                    {activeTab === 'calendar_manufacturing' && <CalendarView type="manufacturing" />}
+                    {activeTab === 'manufacturing_list' && <ManufacturingList />}
+                    {activeTab === 'production_logs' && <ProductionLogsView />}
+                    {activeTab === 'analysis' && <AnalysisView />}
+
+                    {(activeTab === 'dashboard' || activeTab === 'tasks' || activeTab === 'reminders') && (
+                        <div className="max-w-4xl mx-auto space-y-6">
+                        {activeTab !== 'dashboard' && (
+                            <div className="flex items-center gap-2 overflow-x-auto pb-2">
+                            <button onClick={() => setFilter('all')} className={`px-4 py-2 rounded-lg text-sm font-medium ${filter === 'all' ? 'bg-slate-800 text-white' : 'bg-white border hover:bg-slate-50'}`}>Todos</button>
+                            <button onClick={() => setFilter('active')} className={`px-4 py-2 rounded-lg text-sm font-medium ${filter === 'active' ? 'bg-slate-800 text-white' : 'bg-white border hover:bg-slate-50'}`}>Pendientes</button>
+                            <button onClick={() => setFilter('completed')} className={`px-4 py-2 rounded-lg text-sm font-medium ${filter === 'completed' ? 'bg-slate-800 text-white' : 'bg-white border hover:bg-slate-50'}`}>Completados</button>
+                            </div>
+                        )}
+
+                        {activeTab === 'dashboard' && (
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                                <div className="text-slate-400 mb-2"><List size={20} /></div><div className="text-2xl font-bold text-slate-800">{stats.total}</div><div className="text-sm text-slate-500">Total Items</div>
+                            </div>
+                            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                                <div className="text-orange-500 mb-2"><Factory size={20} /></div><div className="text-2xl font-bold text-slate-800">{stats.manufacturing}</div><div className="text-sm text-slate-500">Prod. Activa</div>
+                            </div>
+                            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                                <div className="text-red-500 mb-2"><Bell size={20} /></div><div className="text-2xl font-bold text-slate-800">{stats.pending}</div><div className="text-sm text-slate-500">Pendientes</div>
+                            </div>
+                            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                                <div className="text-emerald-500 mb-2"><CheckCircle size={20} /></div><div className="text-2xl font-bold text-slate-800">{stats.completed}</div><div className="text-sm text-slate-500">Completados</div>
+                            </div>
+                            </div>
+                        )}
+
+                        <div className="space-y-3 pb-20">
+                            {filteredTasks.length > 0 ? filteredTasks.map(task => <TaskCard key={task.id} task={task} />) : <div className="text-center py-20 text-slate-400">Sin elementos</div>}
+                        </div>
+                        </div>
+                    )}
+                    </div>
+                </main>
+
+                {isFormOpen && (
+                    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
+                    <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
+                        <div className="p-6 border-b border-slate-100 flex justify-between items-center shrink-0">
+                        <h3 className="text-xl font-bold text-slate-800">{editingId ? 'Editar' : 'Nuevo'}</h3>
+                        <button onClick={closeForm} className="text-slate-400 hover:text-slate-600"><X size={24} /></button>
+                        </div>
+                        
+                        <form onSubmit={handleSaveTask} className="p-6 space-y-4 overflow-y-auto custom-scrollbar">
+                        <div className="flex bg-slate-100 p-1 rounded-lg">
+                            <button type="button" onClick={() => setNewTaskType('task')} className={`flex-1 py-2 text-xs sm:text-sm font-medium rounded-md transition-all ${newTaskType === 'task' ? 'bg-white shadow-sm text-slate-800' : 'text-slate-500'}`}>Tarea</button>
+                            <button type="button" onClick={() => setNewTaskType('reminder')} className={`flex-1 py-2 text-xs sm:text-sm font-medium rounded-md transition-all ${newTaskType === 'reminder' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-500'}`}>Recordatorio</button>
+                            <button type="button" onClick={() => setNewTaskType('manufacturing')} className={`flex-1 py-2 text-xs sm:text-sm font-medium rounded-md transition-all ${newTaskType === 'manufacturing' ? 'bg-white shadow-sm text-orange-600' : 'text-slate-500'}`}>Fabricación</button>
+                        </div>
+
+                        {newTaskType === 'manufacturing' ? (
+                            <div className="bg-orange-50 p-4 rounded-lg border border-orange-100 space-y-4">
+                            <div className="space-y-2">
+                                <label className="block text-sm font-bold text-orange-800 mb-1">Máquinas (Hasta 4)</label>
+                                <div className="grid grid-cols-2 md:grid-cols-2 gap-2">
+                                <select value={machine1} onChange={(e) => setMachine1(e.target.value)} className="w-full px-2 py-1.5 rounded border border-orange-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">{MACHINES.map(m => <option key={`m1-${m}`} value={m}>{m}</option>)}</select>
+                                <select value={machine2} onChange={(e) => setMachine2(e.target.value)} className="w-full px-2 py-1.5 rounded border border-orange-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"><option value="">-- Opcional --</option>{MACHINES.map(m => <option key={`m2-${m}`} value={m}>{m}</option>)}</select>
+                                <select value={machine3} onChange={(e) => setMachine3(e.target.value)} className="w-full px-2 py-1.5 rounded border border-orange-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"><option value="">-- Opcional --</option>{MACHINES.map(m => <option key={`m3-${m}`} value={m}>{m}</option>)}</select>
+                                <select value={machine4} onChange={(e) => setMachine4(e.target.value)} className="w-full px-2 py-1.5 rounded border border-orange-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"><option value="">-- Opcional --</option>{MACHINES.map(m => <option key={`m4-${m}`} value={m}>{m}</option>)}</select>
+                                </div>
+                            </div>
+                            <div className="space-y-2">
+                                <label className="block text-sm font-bold text-orange-800 mb-1">Producto a Fabricar</label>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                                <div>
+                                    <select value={slabType} onChange={(e) => { const selected = e.target.value; setSlabType(selected); if (selected) { if (selected.toUpperCase().includes('TACO') && !selected.toUpperCase().includes('FINO')) { setGrainType('GORDO'); setColor('NEGRO'); } else { setGrainType('FINO'); setColor('NEGRO'); } } }} className="w-full px-2 py-2 rounded-lg border border-orange-200 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm">
+                                    <option value="">Tipo de Losa...</option>{SLAB_TYPES.map(s => <option key={s} value={s}>{s}</option>)}
+                                    </select>
+                                </div>
+                                <div><select value={grainType} onChange={(e) => setGrainType(e.target.value)} className="w-full px-2 py-2 rounded-lg border border-orange-200 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm"><option value="">Grano (Opcional)...</option>{GRAIN_TYPES.map(g => <option key={g} value={g}>{g}</option>)}</select></div>
+                                <div><select value={color} onChange={(e) => setColor(e.target.value)} className="w-full px-2 py-2 rounded-lg border border-orange-200 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm"><option value="">Color (Opcional)...</option>{COLORS.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                                <div>
+                                <label className="block text-xs font-bold text-orange-800 mb-1">Inicio (Fecha/Hora)</label>
+                                <input type="date" value={newTaskDate} onChange={(e) => setNewTaskDate(e.target.value)} className="w-full px-2 py-1.5 rounded border border-orange-200 text-sm mb-1" required/>
+                                <input type="time" value={newTaskTime} onChange={(e) => setNewTaskTime(e.target.value)} className="w-full px-2 py-1.5 rounded border border-orange-200 text-sm" required/>
+                                </div>
+                                <div>
+                                <label className="block text-xs font-bold text-orange-800 mb-1">Fin (Fecha/Hora)</label>
+                                <input type="date" value={newTaskEndDate} onChange={(e) => setNewTaskEndDate(e.target.value)} className="w-full px-2 py-1.5 rounded border border-orange-200 text-sm mb-1" required/>
+                                <input type="time" value={newTaskEndTime} onChange={(e) => setNewTaskEndTime(e.target.value)} className="w-full px-2 py-1.5 rounded border border-orange-200 text-sm" required/>
+                                </div>
+                                {newTaskDate && newTaskTime && newTaskEndDate && newTaskEndTime && (
+                                <div className="col-span-2 text-xs font-bold text-indigo-700 bg-indigo-50 p-2 rounded border border-indigo-100 flex items-center gap-2 mt-1"><Users size={14} /> Turnos: {getShiftsText(newTaskDate, newTaskTime, newTaskEndDate, newTaskEndTime)}</div>
+                                )}
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                                <div><label className="block text-xs font-bold text-orange-800 mb-1">Cantidad Estimada</label><input type="number" value={newTaskQuantity} onChange={(e) => setNewTaskQuantity(e.target.value)} placeholder="Ej: 500" className="w-full px-2 py-1.5 rounded border border-orange-200 text-sm"/></div>
+                                <div><label className="block text-xs font-bold text-orange-800 mb-1">Pedidos Asociados</label><input type="text" value={newTaskOrders} onChange={(e) => setNewTaskOrders(e.target.value)} placeholder="Ej: FD0123" className="w-full px-2 py-1.5 rounded border border-orange-200 text-sm"/></div>
+                            </div>
+                            </div>
+                        ) : (
+                            <>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div><label className="block text-sm font-medium text-slate-700 mb-1">Fecha</label><input type="date" value={newTaskDate} onChange={(e) => setNewTaskDate(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-slate-200"/></div>
+                                <div><label className="block text-sm font-medium text-slate-700 mb-1">Hora</label><input type="time" value={newTaskTime} onChange={(e) => setNewTaskTime(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-slate-200"/></div>
+                            </div>
+                            <div><label className="block text-sm font-medium text-slate-700 mb-1">Título</label><input type="text" value={newTaskTitle} onChange={(e) => setNewTaskTitle(e.target.value)} placeholder="¿Qué necesitas hacer?" className="w-full px-4 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500" autoFocus/></div>
+                            <div>
+                                <label className="block text-sm font-medium text-slate-700 mb-1">Categoría</label>
+                                <select value={newTaskCategory} onChange={(e) => setNewTaskCategory(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-slate-200 bg-white">
+                                <option value="General">General</option><option value="Trabajo">Trabajo</option><option value="Personal">Personal</option><option value="Salud">Salud</option>
+                                </select>
+                            </div>
+                            </>
+                        )}
+                        <div className="pt-4 flex gap-3">
+                            <button type="button" onClick={closeForm} className="flex-1 px-4 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50">Cancelar</button>
+                            <button type="submit" disabled={newTaskType === 'manufacturing' ? (!slabType || !newTaskDate || !newTaskTime || !newTaskEndDate || !newTaskEndTime) : !newTaskTitle.trim()} className={`flex-1 px-4 py-2 rounded-lg text-white font-medium hover:opacity-90 shadow-md transition-all ${newTaskType === 'manufacturing' ? 'bg-orange-600 shadow-orange-200' : 'bg-indigo-600 shadow-indigo-200'}`}>{editingId ? 'Guardar' : 'Crear'}</button>
+                        </div>
+                        </form>
+                    </div>
+                    </div>
+                )}
+
+                {isLogFormOpen && (
+                    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
+                    <div className="bg-white rounded-2xl w-full max-w-2xl shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
+                        <div className="p-6 border-b border-slate-100 flex justify-between items-center shrink-0">
+                        <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2"><ClipboardList className="text-indigo-600"/> {editingLogId ? 'Editar Registro' : 'Añadir Producción del Turno'}</h3>
+                        <button onClick={closeLogForm} className="text-slate-400 hover:text-slate-600"><X size={24} /></button>
+                        </div>
+                        <form onSubmit={handleSaveLog} className="p-6 space-y-5 overflow-y-auto custom-scrollbar">
+                        <div className="grid grid-cols-2 md:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                            <div><label className="block text-xs font-bold text-slate-500 mb-1 uppercase">Fecha</label><input type="date" value={logFormData.date} onChange={(e) => setLogFormData({...logFormData, date: e.target.value})} className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm" required/></div>
+                            <div>
+                            <label className="block text-xs font-bold text-slate-500 mb-1 uppercase">Turno</label>
+                            <select value={logFormData.shift} onChange={(e) => setLogFormData({...logFormData, shift: e.target.value})} className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm bg-white"><option value="Día (Mañana)">Día (Mañana)</option><option value="Tarde">Tarde</option><option value="Noche">Noche</option></select>
+                            </div>
+                        </div>
+
+                        <div className="bg-indigo-50/50 p-4 rounded-xl border border-indigo-100 space-y-3">
+                            <div className="flex items-center gap-2 mb-2"><Users size={16} className="text-indigo-600"/><h4 className="font-bold text-indigo-900 text-sm">Equipo de Trabajo</h4></div>
+                            
+                            <datalist id="workers-list">
+                                {workersList.map(w => <option key={w} value={w} />)}
+                            </datalist>
+
+                            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                                <div><label className="block text-xs font-bold text-indigo-500 mb-1 uppercase">Operario 1 *</label><input type="text" list="workers-list" value={logFormData.worker1} onChange={(e) => setLogFormData({...logFormData, worker1: e.target.value.toUpperCase()})} placeholder="Nombre..." className="w-full px-3 py-2 rounded-lg border border-indigo-200 text-sm bg-white uppercase" required/></div>
+                                <div><label className="block text-xs font-bold text-indigo-500 mb-1 uppercase">Operario 2</label><input type="text" list="workers-list" value={logFormData.worker2} onChange={(e) => setLogFormData({...logFormData, worker2: e.target.value.toUpperCase()})} placeholder="Opcional..." className="w-full px-3 py-2 rounded-lg border border-indigo-200 text-sm bg-white uppercase"/></div>
+                                <div><label className="block text-xs font-bold text-indigo-500 mb-1 uppercase">Operario 3</label><input type="text" list="workers-list" value={logFormData.worker3} onChange={(e) => setLogFormData({...logFormData, worker3: e.target.value.toUpperCase()})} placeholder="Opcional..." className="w-full px-3 py-2 rounded-lg border border-indigo-200 text-sm bg-white uppercase"/></div>
+                                <div><label className="block text-xs font-bold text-indigo-500 mb-1 uppercase">Operario 4</label><input type="text" list="workers-list" value={logFormData.worker4} onChange={(e) => setLogFormData({...logFormData, worker4: e.target.value.toUpperCase()})} placeholder="Opcional..." className="w-full px-3 py-2 rounded-lg border border-indigo-200 text-sm bg-white uppercase"/></div>
+                            </div>
+                        </div>
+
+                        <div className="space-y-4 pt-2">
+                            <div className="flex items-center justify-between"><label className="block text-sm font-bold text-slate-800">Productos Fabricados</label></div>
+                            {logFormItems.map((item, index) => (
+                            <div key={index} className="relative bg-white border border-slate-200 shadow-sm p-4 rounded-xl space-y-3">
+                                {logFormItems.length > 1 && !editingLogId && (
+                                <button type="button" onClick={() => removeLogFormItem(index)} className="absolute -top-3 -right-3 bg-red-100 text-red-600 p-1.5 rounded-full hover:bg-red-200 shadow-sm border border-white"><X size={14}/></button>
+                                )}
+                                <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+                                    <div className="col-span-1 md:col-span-1">
+                                        <select value={item.machine} onChange={(e) => handleLogItemChange(index, 'machine', e.target.value)} className="w-full px-2 py-2 rounded-lg border border-indigo-300 bg-indigo-50 text-indigo-800 font-bold text-sm" required>
+                                            <option value="">Máquina...</option>{MACHINES.map(m => <option key={m} value={m}>{m}</option>)}
+                                        </select>
+                                    </div>
+                                    <div className="col-span-1 md:col-span-3">
+                                        <select value={item.slabType} onChange={(e) => handleLogItemChange(index, 'slabType', e.target.value)} className="w-full px-2 py-2 rounded-lg border border-slate-300 bg-white text-sm" required>
+                                            <option value="">Tipo de Losa...</option>{SLAB_TYPES.map(s => <option key={s} value={s}>{s}</option>)}
+                                        </select>
+                                    </div>
+                                    <div className="col-span-1 md:col-span-2">
+                                        <select value={item.grainType} onChange={(e) => handleLogItemChange(index, 'grainType', e.target.value)} className="w-full px-2 py-2 rounded-lg border border-slate-300 bg-white text-sm">
+                                            <option value="">Grano (Opcional)...</option>{GRAIN_TYPES.map(g => <option key={g} value={g}>{g}</option>)}
+                                        </select>
+                                    </div>
+                                    <div className="col-span-1 md:col-span-2">
+                                        <select value={item.color} onChange={(e) => handleLogItemChange(index, 'color', e.target.value)} className="w-full px-2 py-2 rounded-lg border border-slate-300 bg-white text-sm">
+                                            <option value="">Color (Opcional)...</option>{COLORS.map(c => <option key={c} value={c}>{c}</option>)}
+                                        </select>
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-3 gap-2 sm:gap-4">
+                                <div className="bg-blue-50/50 p-2 rounded-lg border border-blue-100 flex items-center justify-between col-span-1"><label className="text-xs font-black text-blue-700 uppercase px-1 sm:px-2">Total</label><input type="number" min="0" placeholder="0" value={item.totalQuantity} onChange={(e) => handleLogItemChange(index, 'totalQuantity', e.target.value)} className="w-16 sm:w-24 px-2 py-1.5 rounded border border-blue-300 text-right text-base font-bold text-blue-700 focus:ring-blue-500" required/></div>
+                                <div className="bg-red-50/50 p-2 rounded-lg border border-red-100 flex items-center justify-between col-span-1"><label className="text-xs font-black text-red-700 uppercase px-1 sm:px-2">Malas</label><input type="number" min="0" placeholder="0" value={item.badQuantity} onChange={(e) => handleLogItemChange(index, 'badQuantity', e.target.value)} className="w-16 sm:w-24 px-2 py-1.5 rounded border border-red-300 text-right text-base font-bold text-red-700 focus:ring-red-500" required/></div>
+                                <div className="bg-emerald-50/50 p-2 rounded-lg border border-emerald-100 flex items-center justify-between col-span-1"><label className="text-xs font-black text-emerald-700 uppercase px-1 sm:px-2" title="Buenas Netas">Netas</label><div className="w-16 sm:w-24 px-2 py-1.5 text-right text-base font-black text-emerald-700">{Math.max(0, (Number(item.totalQuantity) || 0) - (Number(item.badQuantity) || 0))}</div></div>
+                                </div>
+                            </div>
+                            ))}
+                            {!editingLogId && (
+                            <button type="button" onClick={addLogFormItem} className="w-full py-3 border-2 border-dashed border-indigo-200 text-indigo-600 rounded-xl font-bold hover:bg-indigo-50 hover:border-indigo-400 transition-colors flex items-center justify-center gap-2"><Plus size={18}/> Añadir otro producto a este turno</button>
+                            )}
+                        </div>
+
+                        <div className="pt-4 flex gap-3 sticky bottom-0 bg-white border-t border-slate-100 pt-4">
+                            <button type="button" onClick={closeLogForm} className="flex-1 px-4 py-3 rounded-lg border border-slate-200 text-slate-600 font-medium hover:bg-slate-50 transition-colors">Cancelar</button>
+                            <button type="submit" className="flex-1 px-4 py-3 rounded-lg bg-indigo-600 text-white font-bold hover:bg-indigo-700 shadow-md transition-all">{editingLogId ? 'Guardar Cambios' : 'Guardar Registro'}</button>
+                        </div>
+                        </form>
+                    </div>
+                    </div>
+                )}
+
+                {viewingTask && (
+                    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
+                    <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
+                        <div className="p-6 border-b border-slate-100 flex justify-between items-center shrink-0">
+                        <h3 className="text-xl font-bold text-slate-800">{viewingTask.type === 'manufacturing' ? 'Detalles de Producción' : 'Detalles de Tarea'}</h3>
+                        <button onClick={() => setViewingTask(null)} className="text-slate-400 hover:text-slate-600"><X size={24} /></button>
+                        </div>
+                        <div className="p-6 space-y-4 overflow-y-auto custom-scrollbar">
+                        {viewingTask.type === 'manufacturing' ? (
+                            <div className="space-y-4">
+                            <div><p className="text-sm text-slate-500 mb-1">Producto a Fabricar</p><p className="font-semibold text-lg text-slate-800 leading-tight">{viewingTask.title}</p></div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="p-3 rounded-xl border col-span-2 bg-slate-50">
+                                <p className="text-xs font-bold mb-2 flex items-center gap-1 text-slate-600"><Settings size={14}/> Máquinas Asignadas</p>
+                                <div className="flex gap-2 flex-wrap">
+                                    {(viewingTask.machines || (viewingTask.machine ? [viewingTask.machine] : [])).map(m => (
+                                        <span key={m} className="px-3 py-1 rounded-lg font-bold text-sm border shadow-sm" style={{ backgroundColor: hexToRgba(machineColors[m], 0.1), color: machineColors[m], borderColor: hexToRgba(machineColors[m], 0.3) }}>{m}</span>
+                                    ))}
+                                </div>
+                                </div>
+                                <div className="bg-blue-50 p-3 rounded-xl border border-blue-100 col-span-2"><p className="text-xs text-blue-600 font-bold mb-1 flex items-center gap-1"><FileText size={14}/> Pedidos</p><p className="font-medium text-blue-900">{viewingTask.orders || 'Ninguno'}</p></div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="border border-slate-200 p-3 rounded-xl bg-slate-50/50"><p className="text-xs text-slate-500 font-bold mb-1 flex items-center gap-1"><CalendarIcon size={14}/> Inicio</p><p className="font-medium text-slate-800">{viewingTask.date || 'Sin fecha'}</p>{viewingTask.time && <p className="text-sm text-slate-500">{viewingTask.time}</p>}</div>
+                                <div className="border border-slate-200 p-3 rounded-xl bg-slate-50/50"><p className="text-xs text-slate-500 font-bold mb-1 flex items-center gap-1"><CheckCircle size={14}/> Fin</p><p className="font-medium text-slate-800">{viewingTask.endDate || 'Sin fecha'}</p>{viewingTask.endTime && <p className="text-sm text-slate-500">{viewingTask.endTime}</p>}</div>
+                                {viewingTask.date && viewingTask.endDate && (
+                                <div className="col-span-2 border border-indigo-200 p-3 rounded-xl bg-indigo-50/50"><p className="text-xs text-indigo-600 font-bold mb-1 flex items-center gap-1"><Users size={14}/> Turnos de Trabajo</p><p className="font-medium text-indigo-900">{getShiftsText(viewingTask.date, viewingTask.time, viewingTask.endDate, viewingTask.endTime)}</p></div>
+                                )}
+                            </div>
+                            <div className="flex justify-between items-center border-t border-slate-100 pt-4">
+                                <div><p className="text-xs text-slate-500 font-bold uppercase tracking-wider mb-1">Cant. Estimada</p><p className="font-medium text-slate-800">{viewingTask.quantity ? `${viewingTask.quantity} unidades` : 'No especificada'}</p></div>
+                                <div className="text-right min-w-0"><p className="text-xs text-slate-500 font-bold uppercase tracking-wider mb-1">Estado</p><p className={`font-bold ${viewingTask.completed ? 'text-emerald-600' : 'text-amber-500'}`}>{viewingTask.completed ? 'Completado' : 'En Proceso'}</p></div>
+                            </div>
+                            </div>
+                        ) : (
+                            <div className="space-y-4">
+                            <div><p className="text-sm text-slate-500 mb-1">Título</p><p className="font-semibold text-lg text-slate-800">{viewingTask.title}</p></div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="border border-slate-200 p-3 rounded-xl bg-slate-50/50"><p className="text-xs text-slate-500 font-bold mb-1">Categoría</p><p className="font-medium text-slate-800">{viewingTask.category}</p></div>
+                                <div className="border border-slate-200 p-3 rounded-xl bg-slate-50/50"><p className="text-xs text-slate-500 font-bold mb-1">Fecha / Hora</p><p className="font-medium text-slate-800">{viewingTask.date || 'Sin fecha'} {viewingTask.time}</p></div>
+                            </div>
+                            <div className="border-t border-slate-100 pt-4"><p className="text-xs text-slate-500 font-bold uppercase tracking-wider mb-1">Estado</p><p className={`font-bold ${viewingTask.completed ? 'text-emerald-600' : 'text-amber-500'}`}>{viewingTask.completed ? 'Completada' : 'Pendiente'}</p></div>
+                            </div>
+                        )}
+                        </div>
+                        <div className="p-6 border-t border-slate-100 flex gap-3 shrink-0">
+                        <button onClick={() => setViewingTask(null)} className="flex-1 px-4 py-2 rounded-lg border border-slate-200 text-slate-600 font-medium hover:bg-slate-50 transition-colors">Cerrar</button>
+                        <button onClick={() => { const taskToEdit = viewingTask; setViewingTask(null); openEditForm(taskToEdit); }} className="flex-1 px-4 py-2 rounded-lg bg-indigo-600 text-white font-medium hover:bg-indigo-700 shadow-md flex justify-center items-center gap-2 transition-colors"><Pencil size={18} /> Editar</button>
+                        </div>
+                    </div>
+                    </div>
+                )}
+
+                {notification && (
+                    <div className="fixed bottom-6 right-6 bg-slate-900 border border-slate-700 text-white px-6 py-4 rounded-xl shadow-2xl z-[100] animate-in slide-in-from-bottom-5 font-medium flex items-center gap-3">
+                    {notification.includes('Error') ? <X className="text-red-400" size={20} /> : <CheckCircle className="text-emerald-400" size={20} />}
+                    {notification}
+                    </div>
+                )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

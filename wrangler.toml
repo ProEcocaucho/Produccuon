@@ -1,0 +1,8 @@
+name = "gestorpro-produccion"
+compatibility_date = "2026-08-27"
+pages_build_output_dir = "."
+
+[[d1_databases]]
+binding = "DB"
+database_name = "gestorpro-produccion-db"
+database_id = "REEMPLAZA_AQUI_EL_DATABASE_ID"

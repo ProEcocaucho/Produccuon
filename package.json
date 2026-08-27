@@ -1,0 +1,13 @@
+{
+  "name": "gestorpro-produccion-cloudflare",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler pages dev . --compatibility-date=2026-08-27",
+    "deploy": "wrangler pages deploy . --project-name=gestorpro-produccion",
+    "db:create": "wrangler d1 create gestorpro-produccion-db --jurisdiction=eu",
+    "db:schema": "wrangler d1 execute gestorpro-produccion-db --remote --file=./schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
